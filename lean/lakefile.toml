@@ -1,0 +1,11 @@
+name = "complex_powers"
+version = "0.1.0"
+defaultTargets = ["ComplexPowers", "AuditAxioms"]
+
+[[lean_lib]]
+name = "ComplexPowers"
+moreLeanArgs = ["-DwarningAsError=true"]
+
+[[lean_lib]]
+name = "AuditAxioms"
+moreLeanArgs = ["-DwarningAsError=true"]

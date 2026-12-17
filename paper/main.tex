@@ -1,0 +1,838 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue,
+  pdftitle={Exact Linear Lower Bounds, Master Peeling Positivity, and Low-Order Resolution for Complex Entrywise Power Preservers},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\DD}{\mathbb{D}}
+\newcommand{\HH}{\mathcal{H}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\rfac}[2]{#1^{\overline{#2}}}
+
+\title{Exact Linear Lower Bounds, Master Peeling Positivity, and Low-Order Resolution for Complex Entrywise Power Preservers}
+\author{Lluis Eriksson}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+For real $\alpha > 0$ and integer $\beta \in \Z$, consider the complex entrywise power map $\Psi_{\alpha,\beta}(r e^{i\theta}) := r^\alpha e^{i\beta\theta}$ for $r > 0$, $\theta \in (-\pi,\pi]$, with $\Psi_{\alpha,\beta}(0) := 0$, acting entrywise on the cone $\PP_n(\C)$ of $n \times n$ Hermitian positive semidefinite matrices. Determining the exact positivity-preserving set $\HH_n^{\C}(\beta) := \{\alpha > 0 : \Psi_{\alpha,\beta}[A] \in \PP_n(\C)\ \forall A \in \PP_n(\C)\}$ is a problem posed by Xingzhi Zhan in 2001 (for $\beta = 1$) and generalized by Guillot, Khare, and Rajaratnam (2014), who resolved $n = 3$ and established for $n \ge 4$ the sublinear lower bound $\max(n - 2, |\beta| + 2\lfloor(\sqrt{8n+1}-5)/2\rfloor)$ and the upper bound $|\beta| + 2n - 6$.
+
+We prove five unconditional results advancing this problem across all dimensions. First (Theorem~\ref{thm:lower}), via a unit-circle Vandermonde collapse that cuts the required dimension from $\binom{k+3}{2}$ to $2k+3$, we establish the exact linear lower bound
+\[
+\HH_n^{\C}(\beta) \;\subseteq\; \Lambda(\beta) \;\cup\; \Big[\max\!\Big(n - 2,\; |\beta| + 2\Big\lfloor \frac{n - 3}{2} \Big\rfloor\Big),\; \infty\Big)
+\]
+for all $n \ge 3$ and all $\beta \in \Z$, where $\Lambda(\beta) := (|\beta| + 2\Z_{\ge 0}) \setminus \{0\}$, together with explicit rational Pythagorean-circle rank-two witness matrices in $\PP_n(\Q(i))$. Second (Theorem~\ref{thm:lifting}), we prove an all-dimension even-to-odd lifting principle ($2k \to 2k+1$) and a Schur-product strip reduction showing that sharp sufficiency on $\PP_{2k}(\C)$ reduces to only the two narrow strips $\beta \in \{1, 2\}$. Third (Theorem~\ref{thm:peeling}), we introduce the multilinear peeling operators $T_j(u,v)$ and prove their unconditional positivity at both extreme endpoints $m = k$ (via a degree-$k$ annihilator, Cauchy-Schwarz, and a rising-factorial Chu-Vandermonde identity) and $m = 2$ (via Grace-Walsh-Szego coincidence and a self-contained four-dimensional $D$-module derivation of an exact all-$j$ closed-form identity for $|P_j(u,v;e^{i\theta})|^2$). Fourth (Theorem~\ref{thm:loworder}), combining these ingredients yields the complete exact resolution of $\HH_n^{\C}(\beta)$ for all $n \in \{3, 4, 5, 6, 7\}$ and all $\beta \in \Z$, improves the all-dimension upper bound for every $n \ge 8$ by $4$ from $|\beta| + 2n - 6$ to $|\beta| + 2n - 10$, and reduces the full all-$n$ conjecture to a finite-dimensional multilinear positivity problem for intermediate sizes $3 \le m \le k - 1$ (beginning at $n = 8, k = 4, j = 5, m = 3$). Fifth (Theorem~\ref{thm:haynsworth}), we prove an exact Haynsworth vanishing-moment and isotropic-subspace theorem governing the intermediate kernels for all $k \ge 2$. All algebraic, polynomial, rational-witness, and Bernstein cores are independently audited across exact rational Python arithmetic, 50-digit \texttt{mpmath} checks, adversarial \texttt{pytest} suites, and a Lean~4.36.0 \texttt{Init}-only formalization (17 exported theorems under standard axioms subset of $\{\texttt{propext}, \texttt{Quot.sound}\}$).
+\end{abstract}
+
+\section{Introduction and Main Results}
+
+The classification of entrywise functions preserving Loewner positivity on symmetric or Hermitian positive semidefinite matrices has a rich history originating in the theorems of Schoenberg~\cite{Schoenberg42} and Rudin~\cite{Rudin59} in the dimension-free setting. In fixed dimension $n \ge 2$, FitzGerald and Horn~\cite{FitzHorn} proved that the fractional entrywise power $x \mapsto x^\alpha$ ($\alpha > 0$) preserves the cone $\PP_n((0,\infty))$ of entrywise positive real symmetric positive semidefinite $n \times n$ matrices if and only if $\alpha \in \Z_{\ge 1} \cup [n - 2, \infty)$. Extending this characterization to real matrices with signed entries, Bhatia and Elsner~\cite{BhatiaElsner}, Hiai~\cite{Hiai2009}, and Guillot, Khare, and Rajaratnam~\cite{GKR2015} proved that the even power $\phi_\alpha(x) = |x|^\alpha$ preserves $\PP_n(\R)$ if and only if $\alpha \in 2\Z_{\ge 1} \cup [n - 2, \infty)$, whereas the odd power $\psi_\alpha(x) = \sgn(x)|x|^\alpha$ preserves $\PP_n(\R)$ if and only if $\alpha \in (2\Z_{\ge 0} + 1) \cup [n - 2, \infty)$.
+
+For complex Hermitian positive semidefinite matrices $A \in \PP_n(\C)$, the natural multiplicative analogues of signed real powers are the complex power characters
+\begin{equation}\label{eq:psi_def}
+\Psi_{\alpha,\beta}(r e^{i\theta}) := r^\alpha e^{i\beta\theta} \quad (r > 0,\; \theta \in (-\pi, \pi]), \qquad \Psi_{\alpha,\beta}(0) := 0,
+\end{equation}
+defined for $\alpha \in \R$ and $\beta \in \Z$. In the Acknowledgments of~\cite[p.~25 of arXiv:0709.1235]{Hiai2009}, Fumio Hiai recorded the following problem posed by Xingzhi Zhan in 2001:
+\begin{quote}
+\emph{``In 2001 Xingzhi Zhan proposed the author the conjecture that FitzGerald and Horn's results~\cite{FitzHorn} can extend to the function $|z|^p e^{i\theta}$, $p>0$, of complex variable $z=|z|e^{i\theta}$. The first motivation of this work came from the conjecture while it still remains unsettled.''}
+\end{quote}
+In~\cite[Theorem~C, Corollaries~3.4 and~3.5, and Section~6]{GKR2014} (preprint \texttt{arXiv:1404.6839v1}, 27 April 2014), Dominique Guillot, Apoorva Khare, and Bala Rajaratnam embedded Zhan's problem ($\beta = 1$) into the two-parameter family $\Psi_{\alpha,\beta}$ for all $\beta \in \Z$ and proved the following foundational bounds (using their convention $\N = \{1, 2, 3, \dots\}$, so $|\beta| - 2 + 2\N = |\beta| + 2\Z_{\ge 0}$):
+\begin{itemize}
+\item For $n \ge 3$, $\Psi_{\alpha,\beta}$ preserves $\PP_n(\C)$ whenever $\beta \in \Z$, $(\alpha, \beta) \neq (0, 0)$, and either $\alpha \in |\beta| + 2\Z_{\ge 0}$ or $\alpha \ge \max(n - 2, |\beta| + 2n - 6)$.
+\item Conversely, $\Psi_{\alpha,\beta}$ fails to preserve $\PP_n(\C)$ if $\beta \notin \Z$, or $\alpha < 1$, or $1 \le \alpha < \max(n - 2, |\beta| + 2\lfloor(\sqrt{8n+1}-5)/2\rfloor)$ with $\alpha \notin |\beta| + 2\Z_{\ge 0}$.
+\end{itemize}
+For $n = 3$, the lower and upper bounds coincide and yield $\HH_3^{\C}(\beta) = [\max(1, |\beta|), \infty)$, settling Zhan's question for $n = 3$. For every $n \ge 4$, however, a wide asymptotic gap remained between the $O(\sqrt{n})$ lower bound and the $2n - 6$ upper bound, and the exact critical exponent $\alpha_{\min}(n, \beta) := \inf\{\alpha_0 > 0 : [\alpha_0, \infty) \subseteq \HH_n^{\C}(\beta)\}$ remained unknown even for $n = 4$.
+
+\begin{definition}\label{def:Hset}
+For $n \ge 1$ and $\beta \in \Z$, let
+\[
+\HH_n^{\C}(\beta) := \{\alpha > 0 : \Psi_{\alpha,\beta}[A] \in \PP_n(\C) \text{ for all } A \in \PP_n(\C)\},
+\]
+where $\Psi_{\alpha,\beta}[A] := (\Psi_{\alpha,\beta}(a_{pq}))_{p,q=1}^n$. Define the discrete positive Schur lattice
+\[
+\Lambda(\beta) := (|\beta| + 2\Z_{\ge 0}) \setminus \{0\} =
+\begin{cases}
+2\Z_{\ge 1} & \text{if } \beta = 0,\\
+|\beta| + 2\Z_{\ge 0} & \text{if } \beta \neq 0,
+\end{cases}
+\]
+and the candidate linear threshold
+\begin{equation}\label{eq:alpha_star}
+\alpha_*(n, \beta) := \max\!\left(n - 2,\; |\beta| + 2\left\lfloor \frac{n - 3}{2} \right\rfloor\right) \qquad (n \ge 3).
+\end{equation}
+We frequently employ the Wirtinger exponent coordinates
+\[
+u := \frac{\alpha + \beta}{2}, \qquad v := \frac{\alpha - \beta}{2},
+\]
+so that $u + v = \alpha$, $u - v = \beta \in \Z$, and $\Psi(u,v) := \Psi_{u+v, u-v}$ satisfies $\Psi(u,v)(z) = z^u \bar{z}^v$ on $\C \setminus \{0\}$ (uniquely well-defined since $u - v \in \Z$).
+\end{definition}
+
+\begin{remark}[Boundary dimensions and degenerate parameters]\label{rem:boundary}
+We record the elementary boundary cases for completeness.
+\begin{enumerate}
+\item For $n = 1$, $\PP_1(\C) = [0,\infty)$ is preserved by $\Psi_{\alpha,\beta}$ for all $\alpha \ge 0$ and all $\beta \in \Z$.
+\item For $n = 2$ and $\beta \in \Z$, a Hermitian matrix $\begin{pmatrix} a & z \\ \bar{z} & b \end{pmatrix}$ belongs to $\PP_2(\C)$ if and only if $a, b \ge 0$ and $|z|^2 \le ab$. Since $|\Psi_{\alpha,\beta}(z)|^2 = |z|^{2\alpha} \le (ab)^\alpha = a^\alpha b^\alpha$ for all $\alpha \ge 0$ (with $0^0 := 0$ at $\alpha = 0$), $\Psi_{\alpha,\beta}$ preserves $\PP_2(\C)$ for all $\alpha \ge 0$ and fails for all $\alpha < 0$.
+\item For $n \ge 3$, $\Psi_{\alpha,\beta}$ fails to preserve $\PP_n(\C)$ whenever $\beta \notin \Z$ or $\alpha \le 0$. Indeed, $\beta \notin \Z$ and $\alpha < 1$ are already excluded by~\cite[Theorem~C(2)]{GKR2014}; at the edge case $\alpha = 0$ (including $(\alpha, \beta) = (0, 0)$), the positive semidefinite matrix
+\[
+A_0 = \begin{pmatrix} 2 & 1 & 1 \\ 1 & 1 & 0 \\ 1 & 0 & 1 \end{pmatrix} \in \PP_3(\C)
+\quad \text{maps to} \quad
+\Psi_{0,\beta}[A_0] = \begin{pmatrix} 1 & 1 & 1 \\ 1 & 1 & 0 \\ 1 & 0 & 1 \end{pmatrix},
+\]
+whose determinant equals $-1 < 0$. This explains why $0$ must be excluded from $\Lambda(0) = 2\Z_{\ge 1}$.
+\item For every $\alpha \in \Lambda(\beta)$, both $u = (\alpha + \beta)/2$ and $v = (\alpha - \beta)/2$ lie in $\Z_{\ge 0}$ with $u + v \ge 1$, so $\Psi_{\alpha,\beta}[A] = A^{\circ u} \circ \bar{A}^{\circ v} \in \PP_n(\C)$ for all $n \ge 1$ and all $A \in \PP_n(\C)$ (including matrices with zero entries) by the Schur product theorem.
+\end{enumerate}
+\end{remark}
+
+We now state our five main theorems.
+
+\begin{theorem}[Exact linear lower bound for all $n \ge 3$ and $\beta \in \Z$]\label{thm:lower}
+For every integer $n \ge 3$ and every $\beta \in \Z$,
+\begin{equation}\label{eq:lower_incl}
+\HH_n^{\C}(\beta) \;\subseteq\; \Lambda(\beta) \;\cup\; [\alpha_*(n, \beta), \infty),
+\qquad
+\alpha_*(n, \beta) = \max\!\left(n - 2,\; |\beta| + 2\left\lfloor \frac{n - 3}{2} \right\rfloor\right).
+\end{equation}
+More explicitly, whenever $\alpha > 0$, $\alpha \notin \Lambda(\beta)$, and $\alpha < |\beta| + 2\lfloor(n - 3)/2\rfloor$, there exists a rank-two rational matrix family $A_\epsilon = J_m + \epsilon u u^* \in \PP_m(\Q(i))$ of size $m = 2s_* + 1 \le n$, with $u_j = \frac{1 - j^2}{1 + j^2} + i\frac{2j}{1 + j^2} \in S^1 \cap \Q(i)$ ($0 \le j \le m - 1$), and an explicit Gaussian-integer vector $v \in \Z[i]^m$ such that $v^* \Psi_{\alpha,\beta}[A_\epsilon] v < 0$ for all sufficiently small $\epsilon > 0$.
+\end{theorem}
+
+Theorem~\ref{thm:lower} upgrades the lower bound of~\cite[Theorem~C(2)]{GKR2014} from $O(\sqrt{n})$ to the linear function $|\beta| + 2\lfloor(n-3)/2\rfloor$, which as Theorem~\ref{thm:loworder} shows is exact for $n \in \{3, 4, 5, 6, 7\}$. In Wirtinger coordinates $(u, v)$, the threshold $\alpha \ge \alpha_*(n, \beta)$ takes the remarkably uniform form:
+\begin{align}
+n = 2k \ (k \ge 2): &\qquad u + v \ge 2k - 2 \quad \text{and} \quad \min(u, v) \ge k - 2, \label{eq:thresh_even}\\
+n = 2k + 1 \ (k \ge 1): &\qquad u + v \ge 2k - 1 \quad \text{and} \quad \min(u, v) \ge k - 1. \label{eq:thresh_odd}
+\end{align}
+
+\begin{theorem}[All-dimension even-to-odd lifting and Schur strip reduction]\label{thm:lifting}
+Let $k \ge 2$.
+\begin{enumerate}
+\item[(a)] \textbf{Even-to-odd lifting:} If $\Psi_{\alpha,\beta}$ preserves $\PP_{2k}(\C)$ for all $\beta \in \Z$ and all $\alpha \ge \alpha_*(2k, \beta)$, then $\Psi_{\alpha,\beta}$ preserves $\PP_{2k+1}(\C)$ for all $\beta \in \Z$ and all $\alpha \ge \alpha_*(2k + 1, \beta)$.
+\item[(b)] \textbf{Schur strip reduction:} Suppose $\Psi_{\alpha,\beta}$ preserves $\PP_{2k-1}(\C)$ for all $\beta \in \Z$ and all $\alpha \ge \alpha_*(2k - 1, \beta)$. Then to prove that $\Psi_{\alpha,\beta}$ preserves $\PP_{2k}(\C)$ for all $\beta \in \Z$ and all $\alpha \ge \alpha_*(2k, \beta)$, it suffices to verify preservation solely on the two strips
+\begin{align*}
+\mathcal{S}_k^{(1)} &:= \{(u, v) : u - v = 1,\; v \in [k - \tfrac{3}{2}, k - 1)\},\\
+\mathcal{S}_k^{(2)} &:= \{(u, v) : u - v = 2,\; v \in [k - 2, k - 1)\}.
+\end{align*}
+\end{enumerate}
+\end{theorem}
+
+To attack the strips $\mathcal{S}_k^{(1)}$ and $\mathcal{S}_k^{(2)}$ on $\PP_{2k}(\C)$, iterative rank-one Cholesky peeling produces the symmetric multilinear operators
+\begin{equation}\label{eq:Tj_def}
+T_j(u, v; H_1, \dots, H_j) := \sum_{I \subseteq [j]} (u)_{|I|} (v)_{j - |I|} \left(\bigcirc_{r \in I} H_r\right) \circ \left(\bigcirc_{r \notin I} \bar{H}_r\right),
+\end{equation}
+where $[j] := \{1, \dots, j\}$, $(x)_s := \prod_{r=0}^{s-1} (x - r)$ denotes the falling factorial (with $(x)_0 := 1$), and $\bigcirc$ denotes the entrywise (Hadamard) product. At peeling depth $j \in \{1, \dots, 2k - 2\}$, the operator $T_j(u,v)$ acts on $j$-tuples from $\PP_m(\C)$ with $j + m = 2k$. For $1 \le j \le k - 1$, every coefficient $(u)_s (v)_{j-s}$ is nonnegative whenever $\min(u,v) \ge k - 2$, so $T_j(u,v)$ is automatically positivity-preserving. The first nontrivial depth is $j = k$ ($m = k$), and the final depth is $j = 2k - 2$ ($m = 2$). Our third theorem unconditionally resolves both extreme endpoints in every dimension $k \ge 2$.
+
+\begin{theorem}[Master peeling positivity at both endpoints $m = k$ and $m = 2$]\label{thm:peeling}
+Let $k \ge 2$ and $u, v \in \R$ satisfy $u + v \ge 2k - 2$ and $\min(u, v) \ge k - 2$.
+\begin{enumerate}
+\item[(a)] \textbf{Upper endpoint $m = k$ ($j = k$):} For all $H_1, \dots, H_k \in \PP_k(\C)$,
+\[
+T_k(u, v; H_1, \dots, H_k) \in \PP_k(\C).
+\]
+\item[(b)] \textbf{Lower endpoint $m = 2$ ($j = 2k - 2$) and exact all-$j$ polynomial identity:} For every integer $j \ge 0$, every $(u, v) \in \C^2$, and every $w \in \C \setminus \{0\}$, the univariate polynomial $P_j(u, v; w) := \sum_{s=0}^j \binom{j}{s} (u)_s (v)_{j-s} w^s$ satisfies the exact identity
+\begin{equation}\label{eq:Pj_identity}
+P_j(u, v; w) P_j(u, v; w^{-1})
+= \sum_{r=0}^j (-1)^r \binom{j}{r} (u + v - r)_{j - r} (u + v - 2r)_{j - r} (u)_r (v)_r (2 - w - w^{-1})^r.
+\end{equation}
+Consequently, $T_{2k-2}(u, v; H_1, \dots, H_{2k-2}) \in \PP_2(\C)$ for all $H_1, \dots, H_{2k-2} \in \PP_2(\C)$ in each of the following regimes:
+\begin{enumerate}
+\item[(i)] on the entire critical boundary $u + v = 2k - 2$ with $\min(u, v) \ge k - 2$, for every $k \ge 2$;
+\item[(ii)] on the entire Zhan strip $\mathcal{S}_k^{(1)}$ ($v \in [k - \tfrac{3}{2}, k - 1]$, $u = v + 1$), for every $k \ge 2$;
+\item[(iii)] on the entire strip $v = 1 + w$, $u = 3 + w$ ($w \ge 0$) at $k = 3$ (which covers $\mathcal{S}_3^{(2)}$), via the exact nonnegative Bernstein decomposition on $t = (2 - e^{i\theta} - e^{-i\theta})/4 = \sin^2(\theta/2) \in [0, 1]$:
+\begin{equation}\label{eq:bernstein_main}
+(2w + 4)_4^2 - |P_4(3 + w, 1 + w; e^{i\theta})|^2 = \sum_{m=1}^4 B_{4,m}(w)\, t^m (1 - t)^{4 - m} \ge 0,
+\end{equation}
+where $B_{4,1}(w), \dots, B_{4,4}(w) \in \Z_{\ge 0}[w]$ are explicit degree-$8$ polynomials listed in Appendix~\ref{app:bernstein}.
+\end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+For $k = 2$ ($n = 4$) and $k = 3$ ($n = 6$), every nontrivial peeling depth $j \in \{k, \dots, 2k - 2\}$ is covered by the two endpoints $m = k$ and $m = 2$ alone. Combining Theorems~\ref{thm:lower}, \ref{thm:lifting}, and~\ref{thm:peeling} yields the complete resolution up to $n = 7$ and a uniform improvement of the upper bound in every higher dimension.
+
+\begin{theorem}[Complete resolution for $n \le 7$ and improved all-dimension upper bound]\label{thm:loworder}
+\leavevmode
+\begin{enumerate}
+\item[(a)] For every $n \in \{3, 4, 5, 6, 7\}$ and every $\beta \in \Z$,
+\begin{equation}\label{eq:exact_n7}
+\HH_n^{\C}(\beta) = \Lambda(\beta) \;\cup\; \Big[\max\!\Big(n - 2,\; |\beta| + 2\Big\lfloor \frac{n - 3}{2} \Big\rfloor\Big),\; \infty\Big).
+\end{equation}
+In particular, the exact complex critical exponent is $\alpha_{\min}(n, \beta) = \max(n - 2, |\beta| + 2\lfloor(n-3)/2\rfloor)$ for all $n \in \{3, 4, 5, 6, 7\}$ and all $\beta \in \Z$.
+\item[(b)] For every $n \ge 8$ and every $\beta \in \Z$, $\Psi_{\alpha,\beta}$ preserves $\PP_n(\C)$ whenever $\alpha \ge |\beta| + 2n - 10$. Hence for all $n \ge 8$ and all $\beta \in \Z$,
+\begin{equation}\label{eq:n8_sandwich}
+\max\!\left(n - 2,\; |\beta| + 2\left\lfloor \frac{n - 3}{2} \right\rfloor\right)
+\;\le\; \alpha_{\min}(n, \beta) \;\le\; |\beta| + 2n - 10,
+\end{equation}
+strictly improving the upper bound $|\beta| + 2n - 6$ of~\cite[Theorem~C(1)]{GKR2014} by $4$ in every dimension $n \ge 8$.
+\item[(c)] \textbf{Finite-dimensional reduction for all $n \ge 8$:} For any $k \ge 4$, if $T_j(u, v; H_1, \dots, H_j) \in \PP_m(\C)$ holds for all $H_1, \dots, H_j \in \PP_m(\C)$, all $(u, v) \in \mathcal{S}_k^{(1)} \cup \mathcal{S}_k^{(2)}$, and all intermediate pairs $(j, m)$ with $3 \le m \le k - 1$ and $j + m = 2k$ (together with $m = 2$ on $\mathcal{S}_k^{(2)}$), then~\eqref{eq:exact_n7} holds for both $n = 2k$ and $n = 2k + 1$ and all $\beta \in \Z$.
+\end{enumerate}
+\end{theorem}
+
+Table~\ref{tab:comparison} summarizes the exact improvement over~\cite{GKR2014}. Finally, to clarify the exact structural mechanism separating the resolved endpoints ($m = k$ and $m = 2$) from the first intermediate case ($n = 8, k = 4, j = 5, m = 3$), we prove an exact vanishing-moment theorem governing the rank-one Gram representation of $T_j(u, v)$ for all $(k, j, m)$.
+
+\begin{theorem}[Haynsworth vanishing-moment and isotropic-subspace theorem]\label{thm:haynsworth}
+Let $k \ge 2$, $2 \le m \le k$, and $j := 2k - m$. Let $u, v \in \C$ satisfy $u + v = 2k - 2$.
+\begin{enumerate}
+\item[(a)] For every integer $r$ with $0 \le r \le j - m$, the following denominator-cleared polynomial identity holds identically in $(u, v)$ on the line $u + v = 2k - 2$:
+\begin{equation}\label{eq:haynsworth_poly}
+\sum_{i=r}^j \binom{j}{i} (i)_r (u - i)_{j - i} (v - j + i)_i = 0,
+\end{equation}
+and whenever $(u)_j \neq 0$ and $(v)_j \neq 0$,
+\begin{equation}\label{eq:haynsworth_moment}
+\sum_{i=0}^j \frac{\binom{j}{i} (i)_r}{(u)_i (v)_{j - i}} = 0 \qquad (0 \le r \le j - m).
+\end{equation}
+\item[(b)] Consequently, for any unit-modulus vectors $z_1, \dots, z_j \in (S^1)^m$ and diagonal coefficient matrix $C := \diag((u)_{|I|}(v)_{j-|I|})_{I \subseteq [j]}$ (with $(u)_j (v)_j \neq 0$), the $2^{j-m}$ degree-$m$ subcube annihilator vectors $a_L \in \C^{2^j}$ (indexed by $L \subseteq \{m + 1, \dots, j\}$) span a $2^{j-m}$-dimensional subspace $W \subseteq \ker(Z)$ that is totally isotropic for the indefinite inner product $C^{-1}$, that is, $a_L^* C^{-1} a_{L'} = 0$ for all $L, L' \subseteq \{m + 1, \dots, j\}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[t]
+\centering
+\caption{Comparison of bounds on the complex critical exponent $\alpha_{\min}(n, \beta)$ ($\beta \in \Z$) between Guillot, Khare, and Rajaratnam~\cite[Theorem~C and Corollary~3.5]{GKR2014} and the present work.}
+\label{tab:comparison}
+\renewcommand{\arraystretch}{1.22}
+\setlength{\tabcolsep}{3pt}
+\scriptsize
+\begin{tabular}{@{}clll@{}}
+\toprule
+$n$ & GKR (2014) lower bound & GKR upper & Present work (Theorems~\ref{thm:lower} and~\ref{thm:loworder}) \\
+\midrule
+$3$ & $\max(1, |\beta|)$ & $\max(1, |\beta|)$ & $\max(1, |\beta|)$ (exact) \\
+$4$ & $\max(2, |\beta|)$ & $|\beta| + 2$ & $\max(2, |\beta|)$ (exact) \\
+$5$ & $\max(3, |\beta|)$ & $|\beta| + 4$ & $\max(3, |\beta| + 2)$ (exact) \\
+$6$ & $\max(4, |\beta| + 2)$ & $|\beta| + 6$ & $\max(4, |\beta| + 2)$ (exact) \\
+$7$ & $\max(5, |\beta| + 2)$ & $|\beta| + 8$ & $\max(5, |\beta| + 4)$ (exact) \\
+$8$ & $\max(6, |\beta| + 2)$ & $|\beta| + 10$ & $\max(6, |\beta| + 4) \le \alpha_{\min} \le |\beta| + 6$ \\
+$\ge 8$ & $\max(n - 2, |\beta| + 2\lfloor(\sqrt{8n+1}-5)/2\rfloor)$ & $|\beta| + 2n - 6$ & $\max(n - 2, |\beta| + 2\lfloor(n-3)/2\rfloor) \le \alpha_{\min} \le |\beta| + 2n - 10$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Proof of Theorem~\ref{thm:lower}: Unit-Circle Vandermonde Collapse}
+
+In~\cite[Section~6]{GKR2014}, the sublinear lower bound $|\beta| + 2\lfloor(\sqrt{8n+1}-5)/2\rfloor$ was obtained by testing matrices $J_n + \epsilon u u^*$ with generic complex vectors $u \in \C^n$, which forces all $\binom{k+3}{2}$ bivariate monomials $u_p^r \bar{u}_p^s$ ($r + s \le k + 1$) to be annihilated separately. Our key observation is that restricting $u$ to the unit torus $(S^1)^m$ collapses every monomial $u_p^r \bar{u}_p^s$ to a single univariate Laurent power $u_p^{r-s}$, reducing the dimension requirement from quadratic $\binom{k+3}{2}$ to linear $2k + 3$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:lower}]
+Fix $n \ge 3$, $\beta \in \Z$, and $\alpha > 0$ such that $\Psi_{\alpha,\beta}$ preserves $\PP_n(\C)$ and $\alpha \notin \Lambda(\beta)$. By conjugation equivariance $\Psi_{\alpha,-\beta}[A] = \overline{\Psi_{\alpha,\beta}[A]} = \Psi_{\alpha,\beta}[\bar{A}]$ (since $\bar{A} = A^T \in \PP_n(\C)$ whenever $A \in \PP_n(\C)$), we may assume without loss of generality that $\beta \ge 0$. Set $a := (\alpha + \beta)/2$ and $b := (\alpha - \beta)/2$.
+
+\medskip
+\noindent\textbf{Step 1: The real lower bound $\alpha \ge n - 2$ when $\alpha \ge \beta$.}
+On the real line $\R$, $\Psi_{\alpha,\beta}(x) = |x|^\alpha = \phi_\alpha(x)$ if $\beta$ is even, and $\Psi_{\alpha,\beta}(x) = \sgn(x)|x|^\alpha = \psi_\alpha(x)$ if $\beta$ is odd. Since $\Psi_{\alpha,\beta}$ preserves $\PP_n(\R) \subseteq \PP_n(\C)$, the Bhatia-Elsner-Hiai-GKR real characterization~\cite{BhatiaElsner,Hiai2009,GKR2015} implies that either $\alpha \ge n - 2$, or $\alpha \in 2\Z_{\ge 1}$ (if $\beta$ is even), or $\alpha \in 2\Z_{\ge 0} + 1$ (if $\beta$ is odd). In the latter two cases $\alpha$ is a positive integer of the same parity as $\beta$. If in addition $\alpha \ge \beta$, then $\alpha - \beta \in 2\Z_{\ge 0}$ and $\alpha > 0$, whence $\alpha \in \Lambda(\beta)$, contradicting our hypothesis. Thus $\alpha \ge n - 2$ holds automatically once we establish $\alpha \ge \beta + 2\lfloor(n-3)/2\rfloor$ (which in particular implies $\alpha \ge \beta$).
+
+\medskip
+\noindent\textbf{Step 2: Unit-circle Vandermonde collapse for $\alpha < \beta + 2k$.}
+Let $k := \lfloor(n - 3)/2\rfloor \ge 0$, and suppose for contradiction that $\alpha < \beta + 2k$, i.e., $b = (\alpha - \beta)/2 < k$. We claim that $b \notin \Z_{\ge 0}$. Indeed, if $b \in \Z_{\ge 0}$, then $\alpha = \beta + 2b$; if $\beta > 0$ this gives $\alpha \in \Lambda(\beta)$, while if $\beta = 0$ then $\alpha > 0$ forces $b \ge 1$ and hence $\alpha = 2b \in 2\Z_{\ge 1} = \Lambda(0)$, a contradiction in both cases. Thus $b \in (-\infty, k) \setminus \Z_{\ge 0}$.
+
+Define the positive integer
+\[
+s_* :=
+\begin{cases}
+1 & \text{if } b < 0,\\
+\lfloor b \rfloor + 2 & \text{if } 0 < b < k.
+\end{cases}
+\]
+Then $1 \le s_* \le k + 1$, so $m := 2s_* + 1 \le 2k + 3 \le n$. Moreover, $\binom{b}{s_*} < 0$ strictly: for $b < 0$ we have $\binom{b}{1} = b < 0$, while for $0 < b < k$ with $q := \lfloor b \rfloor \in \{0, \dots, k - 1\}$,
+\[
+\binom{b}{q + 2} = \frac{b(b - 1)\cdots(b - q)(b - q - 1)}{(q + 2)!} < 0,
+\]
+because the first $q + 1$ factors are strictly positive and the last factor $b - q - 1$ is strictly negative.
+
+Choose $m = 2s_* + 1$ distinct points $u_0, \dots, u_{m-1} \in S^1$ (for instance the rational Pythagorean-circle points $u_j = \frac{1 - j^2}{1 + j^2} + i\frac{2j}{1 + j^2} \in S^1 \cap \Q(i)$ for $0 \le j \le m - 1$, which satisfy $(1 - j^2)^2 + (2j)^2 = (1 + j^2)^2$ and are pairwise distinct because the stereographic map $t \mapsto (1 - t^2 + 2it)/(1 + t^2)$ is injective on $\R$). Write $u := (u_0, \dots, u_{m-1})^T \in \C^m$ and $u^{\circ d} := (u_0^d, \dots, u_{m-1}^d)^T$ for $d \in \Z$.
+
+For any $\epsilon \in (0, 1)$, let $A_\epsilon := J_m + \epsilon u u^* \in \PP_m(\C)$, where $J_m = \mathbf{1}_m \mathbf{1}_m^*$ is the all-ones matrix. Every entry of $A_\epsilon$ has the form $1 + w_{pq}$ with $w_{pq} := \epsilon u_p \overline{u_q}$ and $|w_{pq}| = \epsilon < 1$. Because $\operatorname{Re}(1 + w) > 0$ on the open disk $|w| < 1$, writing $1 + w = r e^{i\theta}$ with $\theta \in (-\pi/2, \pi/2)$ gives $\log(1 + w) = \ln r + i\theta$ and $\log(1 + \bar{w}) = \ln r - i\theta$ under the principal logarithm, whence
+\[
+(1 + w)^a (1 + \bar{w})^b = \exp\!\big((a + b)\ln r + i(a - b)\theta\big) = r^\alpha e^{i\beta\theta} = \Psi_{\alpha,\beta}(1 + w).
+\]
+Expanding both factors by the absolutely convergent binomial series on $|w| \le \epsilon < 1$ yields
+\begin{equation}\label{eq:binom_expand}
+\Psi_{\alpha,\beta}(1 + w_{pq}) = \sum_{r=0}^{\infty} \sum_{s=0}^{\infty} \binom{a}{r} \binom{b}{s} w_{pq}^r \overline{w_{pq}}^s.
+\end{equation}
+Because $|u_p| = |u_q| = 1$, we have $\overline{u_p} = u_p^{-1}$ and $u_q = \overline{u_q}^{-1}$, so the unit-circle collapse identity holds for every $(r, s) \in \Z_{\ge 0}^2$:
+\[
+w_{pq}^r \overline{w_{pq}}^s = \epsilon^{r+s} u_p^{r-s} \overline{u_q}^{r-s} = \epsilon^{r+s} \big(u^{\circ (r-s)} (u^{\circ (r-s)})^*\big)_{p,q}.
+\]
+Substituting into~\eqref{eq:binom_expand} gives the norm-convergent matrix series
+\begin{equation}\label{eq:mat_series}
+\Psi_{\alpha,\beta}[A_\epsilon] = \sum_{r=0}^{\infty} \sum_{s=0}^{\infty} \binom{a}{r} \binom{b}{s} \epsilon^{r+s} u^{\circ (r-s)} (u^{\circ (r-s)})^*.
+\end{equation}
+
+Consider the $m \times m$ generalized Vandermonde matrix $V$ with columns $\{u^{\circ d} : -s_* \le d \le s_*\}$. Factoring $u_p^{-s_*}$ from row $p$ converts $V$ into the ordinary Vandermonde matrix on the $m$ distinct nonzero nodes $u_0, \dots, u_{m-1}$, so $V$ is invertible. Hence there exists a nonzero vector $v \in \C^m$ (and in fact $v \in \Z[i]^m$ when $u_j \in \Q(i)$, by clearing denominators in the unique rational nullspace vector) such that
+\begin{equation}\label{eq:annihilator_cond}
+v^* u^{\circ d} = 0 \quad \text{for all } d \in \{-(s_* - 1), \dots, s_*\}, \qquad v^* u^{\circ (-s_*)} \neq 0.
+\end{equation}
+Notice that $2s_* = m - 1$ columns are annihilated and only the column $d = -s_*$ is nonzero. Now evaluate the quadratic form $v^* \Psi_{\alpha,\beta}[A_\epsilon] v$ using~\eqref{eq:mat_series}:
+\begin{itemize}
+\item Every pair $(r, s)$ with $r + s \le s_* - 1$ satisfies $|r - s| \le s_* - 1$, so $v^* u^{\circ (r-s)} = 0$.
+\item Among pairs with $r + s = s_*$, the only ones with $r - s \notin \{-(s_* - 1), \dots, s_*\}$ are those with $r - s = -s_*$, which occurs uniquely at $(r, s) = (0, s_*)$ (note that $(r, s) = (s_*, 0)$ gives $r - s = s_*$, which is also annihilated by~\eqref{eq:annihilator_cond}).
+\item For all remaining pairs $r + s \ge s_* + 1$, since $|u_p| = 1$ we have the uniform bound $|v^* u^{\circ (r-s)}|^2 \le \|v\|_1^2$, so for all $\epsilon \in (0, 1/2]$,
+\begin{align*}
+\left|\sum_{r+s \ge s_* + 1} \binom{a}{r} \binom{b}{s} \epsilon^{r+s} |v^* u^{\circ (r-s)}|^2\right|
+&\le \|v\|_1^2 \epsilon^{s_* + 1} \sum_{r+s \ge s_* + 1} \left|\binom{a}{r}\right| \left|\binom{b}{s}\right| 2^{s_* + 1 - r - s}\\
+&=: C(a, b, v)\, \epsilon^{s_* + 1},
+\end{align*}
+where the double sum converges absolutely since both series $\sum_{r \ge 0} |\binom{a}{r}| 2^{-r}$ and $\sum_{s \ge 0} |\binom{b}{s}| 2^{-s}$ converge.
+\end{itemize}
+Consequently, for all $\epsilon \in (0, 1/2]$,
+\[
+v^* \Psi_{\alpha,\beta}[A_\epsilon] v = \binom{b}{s_*} |v^* u^{\circ (-s_*)}|^2 \epsilon^{s_*} + R(\epsilon), \qquad |R(\epsilon)| \le C(a, b, v) \epsilon^{s_* + 1}.
+\]
+Because $\binom{b}{s_*} < 0$ and $|v^* u^{\circ (-s_*)}|^2 > 0$, we obtain $v^* \Psi_{\alpha,\beta}[A_\epsilon] v < 0$ for all sufficiently small $\epsilon > 0$. Finally, padding with zeros yields $\widetilde{A}_\epsilon := A_\epsilon \oplus 0_{n - m} \in \PP_n(\C)$; since $\Psi_{\alpha,\beta}(0) = 0$, we have $\Psi_{\alpha,\beta}[\widetilde{A}_\epsilon] = \Psi_{\alpha,\beta}[A_\epsilon] \oplus 0_{n-m} \notin \PP_n(\C)$, contradicting the hypothesis that $\Psi_{\alpha,\beta}$ preserves $\PP_n(\C)$. This completes the proof.
+\end{proof}
+
+Explicit primitive Gaussian-integer annihilators $v \in \Z[i]^m$ for $s_* = 1, 2, 3$ ($m = 3, 5, 7$) are printed verbatim in Appendix~\ref{app:witnesses} and verified in exact rational arithmetic (and in Lean~4 for $m = 3, 5$).
+
+\section{Complex FitzGerald-Horn Peeling and Proof of Theorem~\ref{thm:lifting}}
+
+We first establish the global smoothness and rank-one peeling identities for $\Psi(u,v)$ on $\PP_n(\C)$, paying explicit attention to zero matrix entries.
+
+\begin{lemma}[Global $C^j(\C)$ regularity and diagonal equivariance]\label{lem:reg}
+Let $\beta \in \Z$, $\alpha > 0$, $u = (\alpha + \beta)/2$, and $v = (\alpha - \beta)/2$.
+\begin{enumerate}
+\item[(a)] For every integer $j \ge 1$ with $\alpha > j$, the map $\Psi(u,v) : \C \to \C$ belongs to $C^j(\C)$ (as a function of two real variables $x, y$ with $z = x + iy$), with Wirtinger derivatives
+\begin{equation}\label{eq:wirtinger}
+\partial_z \Psi(u, v) = u\, \Psi(u - 1, v), \qquad \partial_{\bar{z}} \Psi(u, v) = v\, \Psi(u, v - 1)
+\end{equation}
+holding everywhere on $\C$ (including at $z = 0$, where both sides vanish).
+\item[(b)] For any $n \ge 1$, any $A \in \PP_n(\C)$, and any complex diagonal matrix $D = \diag(d_1, \dots, d_n)$,
+\[
+\Psi(u, v)[D A D^*] = \Psi(u, v)[D]\; \Psi(u, v)[A]\; \Psi(u, v)[D]^*.
+\]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For $z = r e^{i\theta} \neq 0$, using $\partial_z = \frac{1}{2} e^{-i\theta}(\partial_r - \frac{i}{r}\partial_\theta)$ and $\partial_{\bar{z}} = \frac{1}{2} e^{i\theta}(\partial_r + \frac{i}{r}\partial_\theta)$ immediately gives~\eqref{eq:wirtinger} on $\C \setminus \{0\}$. For $\alpha > 1$, $|\Psi(u,v)(z) - \Psi(u,v)(0)|/|z| = |z|^{\alpha - 1} \to 0$ as $z \to 0$, so $\Psi(u,v)$ is real-differentiable at $0$ with vanishing derivative; since $|\Psi(u-1,v)(z)| = |\Psi(u,v-1)(z)| = |z|^{\alpha - 1} \to 0$ as $z \to 0$, both first partial derivatives are continuous at $0$ and~\eqref{eq:wirtinger} holds globally on $\C$. Induction on $j < \alpha$ establishes $\Psi(u,v) \in C^j(\C)$. Part~(b) follows directly from multiplicativity $\Psi(u,v)(d_p a_{pq} \overline{d_q}) = \Psi(u,v)(d_p)\Psi(u,v)(a_{pq})\overline{\Psi(u,v)(d_q)}$ for $\beta \in \Z$.
+\end{proof}
+
+\begin{lemma}[Complex one-step rank-one peeling]\label{lem:one_peel}
+Let $m \ge 2$, $\beta \in \Z$, and $\alpha = u + v > 1$ with $u \ge 0$ and $v \ge 0$. Suppose that $\Psi(u - 1, v)$ preserves $\PP_{m-1}(\C)$ (whenever $u > 0$) and $\Psi(u, v - 1)$ preserves $\PP_{m-1}(\C)$ (whenever $v > 0$). Then $\Psi(u, v)$ preserves $\PP_m(\C)$.
+\end{lemma}
+
+\begin{proof}
+Let $A \in \PP_m(\C)$. If $a_{mm} = 0$, then positive semidefiniteness forces the $m$-th row and column of $A$ to vanish identically, so $\Psi(u,v)[A] = \Psi(u,v)[A_{1..m-1}] \oplus 0$. Since $\Psi(u,v)$ preserves $\PP_{m-1}(\C)$ whenever we reduce to strictly positive definite matrices, we instead invoke the density of strictly positive definite matrices $\PP_m^{++}(\C)$ in $\PP_m(\C)$: since $\alpha > 0$, $\Psi(u,v)$ is continuous on all of $\C$, so $\Psi(u,v)[A + \delta I_m] \to \Psi(u,v)[A]$ as $\delta \downarrow 0$. Thus it suffices to assume $A \in \PP_m^{++}(\C)$, in particular $a_{mm} > 0$.
+
+Form the rank-one Cholesky peel $R := a_{mm}^{-1} (A e_m)(A e_m)^* = w w^* \in \PP_m(\C)$ where $w := a_{mm}^{-1/2} A e_m \in \C^m$, so that $A = R + H$ with $H = B \oplus 0_1 \in \PP_m(\C)$ and Schur complement $B \in \PP_{m-1}^{++}(\C)$. Set $A(t) := R + t H \in \PP_m(\C)$ for $t \in [0, 1]$, and let $\widetilde{A}(t) \in \PP_{m-1}(\C)$ denote its leading $(m - 1) \times (m - 1)$ principal submatrix. By Lemma~\ref{lem:reg}(a) ($\alpha > 1$), the curve $t \mapsto \Psi(u,v)[A(t)]$ is $C^1$ on $[0, 1]$, and the Fundamental Theorem of Calculus gives
+\[
+\Psi(u,v)[A] = \Psi(u,v)[w w^*] + \int_0^1 \Big(u\, \Psi(u-1, v)[\widetilde{A}(t)] \circ B + v\, \Psi(u, v-1)[\widetilde{A}(t)] \circ \bar{B}\Big) \oplus 0_1 \, dt.
+\]
+Here $\Psi(u,v)[w w^*] = \Psi(u,v)[w]\Psi(u,v)[w]^* \in \PP_m(\C)$ by multiplicativity, and for every $t \in [0, 1]$ each summand in the integrand is a nonnegative multiple of a Schur product of two matrices in $\PP_{m-1}(\C)$ (since $B, \bar{B} \in \PP_{m-1}(\C)$). Integrating over $[0, 1]$ yields $\Psi(u,v)[A] \in \PP_m(\C)$.
+\end{proof}
+
+\begin{lemma}[Iterative $j$-fold peeling and final $2 \times 2$ reduction]\label{lem:iter_peel}
+Let $k \ge 2$, $n = 2k$, $\beta \in \Z$, and suppose $(u, v)$ satisfies $u + v > 2k - 2$ and $\min(u, v) \ge k - 2$. Suppose that for every depth $\ell \in \{k, k + 1, \dots, 2k - 2\}$ and every $\ell$-tuple $H_1, \dots, H_\ell \in \PP_{2k - \ell}(\C)$,
+\begin{equation}\label{eq:peel_hyp}
+T_\ell(u, v; H_1, \dots, H_\ell) \in \PP_{2k - \ell}(\C).
+\end{equation}
+Then $\Psi(u, v)$ preserves $\PP_{2k}(\C)$.
+\end{lemma}
+
+\begin{proof}
+By continuity of $\Psi(u, v)$ and density of $\PP_{2k}^{++}(\C)$ in $\PP_{2k}(\C)$, let $A \in \PP_{2k}^{++}(\C)$. Because $\alpha = u + v > 2k - 2$, Lemma~\ref{lem:reg}(a) guarantees $\Psi(u, v) \in C^{2k-2}(\C)$ globally. For any $m \ge 2$, any $M \in \PP_m^{++}(\C)$, and any $H_1, \dots, H_\ell \in \PP_m(\C)$ with $0 \le \ell \le 2k - 3$, write the directional derivative
+\[
+\mathcal{D}_\ell(M; H_1, \dots, H_\ell) := \sum_{I \subseteq [\ell]} (u)_{|I|} (v)_{\ell - |I|} \Psi(u - |I|, v - (\ell - |I|))[M] \circ \left(\bigcirc_{r \in I} H_r\right) \circ \left(\bigcirc_{r \notin I} \bar{H}_r\right).
+\]
+Peeling off the last row and column of $M = R + (S \oplus 0_1)$ with $R = y y^* \in \PP_m(\C)$ and $S \in \PP_{m-1}^{++}(\C)$, the curve $t \mapsto \mathcal{D}_\ell(R + t(S \oplus 0_1); H_1, \dots, H_\ell)$ is $C^1$ on $[0, 1]$ (since $\ell + 1 \le 2k - 2 < \alpha$), giving
+\begin{equation}\label{eq:iter_step}
+\mathcal{D}_\ell(M; H_1, \dots, H_\ell)
+= \mathcal{D}_\ell(y y^*; H_1, \dots, H_\ell)
++ \int_0^1 \mathcal{D}_{\ell + 1}\big(\widetilde{M}(t); \widetilde{H}_1, \dots, \widetilde{H}_\ell, S\big) \oplus 0_1 \, dt,
+\end{equation}
+where $\widetilde{M}(t) \in \PP_{m-1}^{++}(\C)$ for all $t \in (0, 1]$ and $\widetilde{H}_r$ denotes the leading $(m - 1) \times (m - 1)$ principal submatrix of $H_r$.
+
+We verify positivity of the rank-one boundary term $\mathcal{D}_\ell(y y^*; H_1, \dots, H_\ell)$ for every $0 \le \ell \le 2k - 3$ (with $m = 2k - \ell$). For $\ell = 0$, $\mathcal{D}_0(y y^*) = \Psi(u,v)[y]\Psi(u,v)[y]^* \in \PP_{2k}(\C)$. For $1 \le \ell \le 2k - 3$: if $y_p = 0$ for some index $p$, then since $\alpha - \ell > 0$ we have $\Psi(u - |I|, v - (\ell - |I|))(0) = 0$ for every $I \subseteq [\ell]$, so row $p$ and column $p$ of $\mathcal{D}_\ell(y y^*; H_1, \dots, H_\ell)$ vanish identically. Restricting to the support $\Omega := \{p : y_p \neq 0\}$ (of size $m' \le m$), for all $p, q \in \Omega$ we have
+\[
+\Psi(u - |I|, v - (\ell - |I|))(y_p \overline{y_q})
+= \Psi(u, v)(y_p)\overline{\Psi(u, v)(y_q)} \cdot y_p^{-|I|} \overline{y_p}^{-(\ell - |I|)} \cdot \overline{y_q}^{-|I|} y_q^{-(\ell - |I|)}.
+\]
+Setting $D_y := \diag(\Psi(u,v)(y_p))_{p \in \Omega}$ and $K_r := \diag(y_p^{-1})_{p \in \Omega} (H_r)_{\Omega,\Omega} \diag(\overline{y_p}^{-1})_{p \in \Omega} \in \PP_{m'}(\C)$, we obtain the exact congruence
+\begin{equation}\label{eq:rank1_cong}
+\big(\mathcal{D}_\ell(y y^*; H_1, \dots, H_\ell)\big)_{\Omega,\Omega}
+= D_y\, T_\ell(u, v; K_1, \dots, K_\ell)\, D_y^*.
+\end{equation}
+For $1 \le \ell \le k - 1$, since $\min(u, v) \ge k - 2$ and every $s \in \{0, \dots, \ell\}$ satisfies $s \le k - 1$ and $\ell - s \le k - 1$, all falling factorials $(u)_s$ and $(v)_{\ell - s}$ are nonnegative, so $T_\ell(u, v; K_1, \dots, K_\ell) \in \PP_{m'}(\C)$ immediately by the Schur product theorem. For $k \le \ell \le 2k - 3$, padding $K_r$ with zeros to size $m = 2k - \ell$ and applying hypothesis~\eqref{eq:peel_hyp} gives $T_\ell(u, v; K_1, \dots, K_\ell) \in \PP_{m'}(\C)$. Thus every boundary term in~\eqref{eq:iter_step} is positive semidefinite.
+
+Iterating~\eqref{eq:iter_step} for $\ell = 0, 1, \dots, 2k - 3$ reduces positivity of $\Psi(u, v)[A]$ to positivity of the final integrand $\mathcal{D}_{2k-2}(M; H_1, \dots, H_{2k-2})$ for $M \in \PP_2^{++}(\C)$ and $H_1, \dots, H_{2k-2} \in \PP_2(\C)$. Write the Cholesky peel $M = y y^* + c E_{11}$ with $y \in \C^2$, $c > 0$, and $E_{11} = \diag(1, 0)$. For every $(p, q) \neq (1, 1)$, $M_{pq} = (y y^*)_{pq}$. At $(p, q) = (1, 1)$, both $M_{11} = |y_1|^2 + c > 0$ and $(y y^*)_{11} = |y_1|^2 \ge 0$ are real nonnegative, so for every $I \subseteq [2k - 2]$,
+\begin{align*}
+\Psi(u - |I|, v - (2k - 2 - |I|))(M_{11}) &- \Psi(u - |I|, v - (2k - 2 - |I|))(|y_1|^2)\\
+&= (|y_1|^2 + c)^{\alpha - (2k - 2)} - |y_1|^{2(\alpha - (2k - 2))} =: \Delta \ge 0,
+\end{align*}
+independent of $I$. Since $(H_r)_{11} = \overline{(H_r)_{11}} \ge 0$, summing over $I \subseteq [2k - 2]$ and using Chu-Vandermonde $\sum_{s=0}^{2k-2} \binom{2k-2}{s} (u)_s (v)_{2k-2-s} = (u + v)_{2k-2} = (\alpha)_{2k-2} > 0$ yields
+\[
+\mathcal{D}_{2k-2}(M; H_1, \dots, H_{2k-2})
+= \mathcal{D}_{2k-2}(y y^*; H_1, \dots, H_{2k-2})
++ \Delta\, (\alpha)_{2k-2} \left(\prod_{r=1}^{2k-2} (H_r)_{11}\right) E_{11}.
+\]
+The second term is a nonnegative multiple of $E_{11} \succeq 0$. For the first term, if $y_1 = 0$ or $y_2 = 0$ then $y y^*$ is diagonal and $\mathcal{D}_{2k-2}(y y^*; H_1, \dots, H_{2k-2})$ is diagonal with nonnegative entries $|y_p|^{2(\alpha-(2k-2))} (\alpha)_{2k-2} \prod_r (H_r)_{pp} \ge 0$; if both $y_1, y_2 \neq 0$, then~\eqref{eq:rank1_cong} expresses it as a congruence of $T_{2k-2}(u, v; K_1, \dots, K_{2k-2}) \in \PP_2(\C)$ by hypothesis~\eqref{eq:peel_hyp} at $\ell = 2k - 2$. Hence $\mathcal{D}_{2k-2}(M; H_1, \dots, H_{2k-2}) \in \PP_2(\C)$, and therefore $\Psi(u, v)[A] \in \PP_{2k}(\C)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:lifting}]
+\textbf{(a) Even-to-odd lifting ($2k \to 2k + 1$).}
+Suppose $\Psi(u', v')$ preserves $\PP_{2k}(\C)$ for all $(u', v')$ satisfying~\eqref{eq:thresh_even}, namely $u' + v' \ge 2k - 2$, $\min(u', v') \ge k - 2$, and $u' - v' \in \Z$. Let $(u, v)$ satisfy~\eqref{eq:thresh_odd}, namely $u + v \ge 2k - 1$, $\min(u, v) \ge k - 1$, and $u - v \in \Z$. Since $k \ge 2$, we have $u + v \ge 3 > 1$ and $u, v \ge 1 > 0$. Moreover, both shifted pairs $(u - 1, v)$ and $(u, v - 1)$ have integer difference and satisfy
+\[
+(u - 1) + v = u + (v - 1) = u + v - 1 \ge 2k - 2,
+\qquad \min(u - 1, v) \ge k - 2, \qquad \min(u, v - 1) \ge k - 2.
+\]
+Hence both $\Psi(u - 1, v)$ and $\Psi(u, v - 1)$ preserve $\PP_{2k}(\C)$ by hypothesis, and Lemma~\ref{lem:one_peel} (with $m = 2k + 1$) implies that $\Psi(u, v)$ preserves $\PP_{2k+1}(\C)$.
+
+\medskip
+\noindent\textbf{(b) Schur strip reduction on $\PP_{2k}(\C)$.}
+Suppose $\Psi(u', v')$ preserves $\PP_{2k-1}(\C)$ for all $(u', v')$ with $u' + v' \ge 2k - 3$, $\min(u', v') \ge k - 2$, and $u' - v' \in \Z$. Let $(u, v)$ satisfy~\eqref{eq:thresh_even} ($u + v \ge 2k - 2$, $\min(u, v) \ge k - 2$, $u - v = \beta \in \Z$). By conjugation symmetry $\Psi(u,v)[A] = \overline{\Psi(v,u)[A]}$, assume $\beta \ge 0$, so $u \ge v \ge k - 2$.
+\begin{itemize}
+\item \emph{Case 1: $v \ge k - 1$.} Then $u \ge v \ge k - 1 \ge 1$ and $u + v \ge 2k - 2 \ge 2 > 1$. Both shifted pairs $(u - 1, v)$ and $(u, v - 1)$ satisfy sum $\ge 2k - 3$ and $\min \ge k - 2$, so both preserve $\PP_{2k-1}(\C)$. Lemma~\ref{lem:one_peel} (with $m = 2k$) implies $\Psi(u, v)$ preserves $\PP_{2k}(\C)$.
+\item \emph{Case 2: $k - 2 \le v < k - 1$.} Because $2v + \beta = u + v \ge 2k - 2$ and $2v < 2k - 2$, we must have $\beta \ge 1$.
+\begin{itemize}
+\item If $\beta = 1$, then $2v + 1 \ge 2k - 2$ gives $v \in [k - \tfrac{3}{2}, k - 1)$, i.e., $(u, v) \in \mathcal{S}_k^{(1)}$.
+\item If $\beta = 2$, then $2v + 2 \ge 2k - 2$ holds for all $v \in [k - 2, k - 1)$, i.e., $(u, v) \in \mathcal{S}_k^{(2)}$.
+\item If $\beta \ge 3$, set $u_0 := v + 2$. Then $(u_0, v) \in \mathcal{S}_k^{(2)}$ and $u - u_0 = \beta - 2 \in \Z_{\ge 1}$, so for every $A \in \PP_{2k}(\C)$,
+\[
+\Psi(u, v)[A] = \Psi(u_0, v)[A] \circ A^{\circ (\beta - 2)}.
+\]
+Since $A^{\circ (\beta - 2)} \in \PP_{2k}(\C)$ by the Schur product theorem, positivity of $\Psi(u_0, v)[A]$ implies positivity of $\Psi(u, v)[A]$.
+\end{itemize}
+\end{itemize}
+Thus preservation on $\mathcal{S}_k^{(1)} \cup \mathcal{S}_k^{(2)}$ suffices for all $\beta \in \Z$ and all $\alpha \ge \alpha_*(2k, \beta)$.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:peeling}: Master Peeling Positivity at Both Endpoints}
+
+We begin with a rising-factorial Chu-Vandermonde identity that powers both Theorem~\ref{thm:peeling}(a) and Theorem~\ref{thm:haynsworth}. Write $\rfac{x}{d} := \prod_{r=0}^{d-1} (x + r)$ for the rising factorial (with $\rfac{x}{0} := 1$).
+
+\begin{lemma}[Rising-factorial Chu-Vandermonde identity]\label{lem:cv_rising}
+For every integer $d \ge 0$ and all $x, y \in \C$,
+\begin{equation}\label{eq:cv_rising}
+\sum_{s=0}^d \binom{d}{s} (x - s)_{d - s} (y - d + s)_s = \rfac{(x + y - 2d + 2)}{d}.
+\end{equation}
+Consequently, whenever $(x)_d \neq 0$ and $(y)_d \neq 0$,
+\begin{equation}\label{eq:cv_recip}
+\sum_{s=0}^d \frac{\binom{d}{s}}{(x)_s (y)_{d - s}} = \frac{\rfac{(x + y - 2d + 2)}{d}}{(x)_d (y)_d}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Reversing the order of factors in each falling factorial gives $(x - s)_{d - s} = \rfac{(x - d + 1)}{d - s}$ and $(y - d + s)_s = \rfac{(y - d + 1)}{s}$. Applying the standard rising-factorial Chu-Vandermonde identity $\sum_{s=0}^d \binom{d}{s} \rfac{a}{d-s} \rfac{b}{s} = \rfac{(a + b)}{d}$ (proved directly by induction on $d$ using $\binom{d+1}{s} = \binom{d}{s} + \binom{d}{s-1}$ and $(a + d - s) + (b + s) = a + b + d$) with $a = x - d + 1$ and $b = y - d + 1$ yields~\eqref{eq:cv_rising}. Dividing~\eqref{eq:cv_rising} by $(x)_d (y)_d$ and noting $(x)_d / (x - s)_{d - s} = (x)_s$ and $(y)_d / (y - d + s)_s = (y)_{d - s}$ gives~\eqref{eq:cv_recip}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:peeling}(a) (Endpoint $m = k$)]
+Let $k \ge 2$ and let $u, v \in \R$ satisfy $u + v \ge 2k - 2$ and $\min(u, v) \ge k - 2$. By symmetry $u \leftrightarrow v$ (replacing each $H_r$ by $\bar{H}_r$), assume $u \ge v \ge k - 2$. If $v \ge k - 1$ or $v = k - 2$, then $(u)_s \ge 0$ and $(v)_{k-s} \ge 0$ for all $0 \le s \le k$ (note $(k - 2)_k = (k - 2)_{k-1} = 0$), so every coefficient in~\eqref{eq:Tj_def} is nonnegative and $T_k(u, v; H_1, \dots, H_k) \in \PP_k(\C)$ by the Schur product theorem.
+
+Assume therefore that $k - 2 < v < k - 1$, so $u \ge 2k - 2 - v > k - 1$. Then $(u)_s > 0$ for all $0 \le s \le k$, $(v)_t > 0$ for all $0 \le t \le k - 1$, and $(v)_k = (v)_{k-1}(v - k + 1) < 0$ is the unique negative falling factorial. Hence $c_I := (u)_{|I|} (v)_{k - |I|}$ satisfies $c_\emptyset = (v)_k < 0$ and $c_I > 0$ for all $\emptyset \neq I \subseteq [k]$.
+
+Because $T_k(u, v; H_1, \dots, H_k)$ is multilinear in $(H_1, \dots, H_k)$ and every $H_r \in \PP_k(\C)$ is a nonnegative sum of rank-one matrices $z_r z_r^*$, it suffices to treat $H_r = z_r z_r^*$ ($z_r \in \C^k$). Write each coordinate in polar form $z_{r,p} = \rho_{r,p} \zeta_{r,p}$ with $\rho_{r,p} = |z_{r,p}| \ge 0$ and $|\zeta_{r,p}| = 1$. Setting $D_\rho := \diag(\prod_{r=1}^k \rho_{r,p})_{p=1}^k$ gives
+\[
+T_k(u, v; z_1 z_1^*, \dots, z_k z_k^*) = D_\rho\, T_k(u, v; \zeta_1 \zeta_1^*, \dots, \zeta_k \zeta_k^*)\, D_\rho^*,
+\]
+because the modulus factor is independent of $I$. Thus we may assume $|z_{r,p}| = 1$ for all $r, p \in \{1, \dots, k\}$.
+
+Set $w_I := (\bigcirc_{r \in I} z_r) \circ (\bigcirc_{r \notin I} \bar{z}_r) \in \C^k$, so that $T_k(u, v; z_1 z_1^*, \dots, z_k z_k^*) = \sum_{I \subseteq [k]} c_I w_I w_I^*$. For each $r \in \{1, \dots, k\}$, since $|z_{r,r}| = 1$, the $r$-th entry of $\bar{z}_r - \overline{z_{r,r}}^2 z_r$ equals $\overline{z_{r,r}}(1 - |z_{r,r}|^2) = 0$. Therefore the entrywise Hadamard product of all $k$ vectors vanishes identically in $\C^k$:
+\[
+\bigcirc_{r=1}^k \big(\bar{z}_r - \overline{z_{r,r}}^2 z_r\big) = \mathbf{0}_k.
+\]
+Expanding over $I \subseteq [k]$ yields $w_\emptyset = -\sum_{\emptyset \neq I \subseteq [k]} \alpha_I w_I$, where $\alpha_I := \prod_{r \in I} (-\overline{z_{r,r}}^2)$ satisfies $|\alpha_I| = 1$. For any test vector $x \in \C^k$, Cauchy-Schwarz (since $c_I > 0$ for $I \neq \emptyset$) gives
+\[
+|x^* w_\emptyset|^2
+= \left|\sum_{\emptyset \neq I \subseteq [k]} \alpha_I (x^* w_I)\right|^2
+\le \left(\sum_{\emptyset \neq I \subseteq [k]} \frac{1}{c_I}\right) \left(\sum_{\emptyset \neq I \subseteq [k]} c_I |x^* w_I|^2\right).
+\]
+By Lemma~\ref{lem:cv_rising} with $d = k$, since $u + v - 2k + 2 \ge 0$, $(u)_k > 0$, and $(v)_k < 0$, we have
+\[
+\frac{1}{c_\emptyset} + \sum_{\emptyset \neq I \subseteq [k]} \frac{1}{c_I}
+= \sum_{s=0}^k \frac{\binom{k}{s}}{(u)_s (v)_{k - s}}
+= \frac{\rfac{(u + v - 2k + 2)}{k}}{(u)_k (v)_k} \le 0,
+\]
+and hence $\sum_{I \neq \emptyset} c_I^{-1} \le -c_\emptyset^{-1}$. Substituting into the Cauchy-Schwarz inequality yields
+\[
+x^* T_k(u, v; z_1 z_1^*, \dots, z_k z_k^*) x
+= c_\emptyset |x^* w_\emptyset|^2 + \sum_{\emptyset \neq I \subseteq [k]} c_I |x^* w_I|^2 \ge 0. \qedhere
+\]
+\end{proof}
+
+Next we give the complete, self-contained proof of Theorem~\ref{thm:peeling}(b) via the four-dimensional $D$-module and Grace-Walsh-Szego coincidence.
+
+\begin{proof}[Proof of Theorem~\ref{thm:peeling}(b) (Endpoint $m = 2$ and all-$j$ identity)]
+\textbf{Step 1: Self-contained proof of the all-$j$ identity~\eqref{eq:Pj_identity}.}
+Fix $j \in \Z_{\ge 0}$ and set $s := u + v$. Because both sides of~\eqref{eq:Pj_identity} are polynomials in $(u, v) \in \C^2$ (for any fixed $w \in \C \setminus \{0\}$), it suffices to prove~\eqref{eq:Pj_identity} for generic $(u, v)$ with $s \notin \Z$.
+
+Let $D := w \frac{d}{dw}$, $P_1(w) := P_j(u, v; w) = \sum_{m=0}^j c_m w^m$ with $c_m := \binom{j}{m}(u)_m(v)_{j-m}$, and $P_2(w) := P_j(u, v; w^{-1})$. The coefficients $c_m$ (extended by $c_m = 0$ for $m \notin \{0, \dots, j\}$) obey $(m + 1)(v - j + m + 1) c_{m+1} = (j - m)(u - m) c_m$ for all $m \in \Z$. Multiplying by $w^{m+1}$ and summing over $m \in \Z$ gives $D(D + v - j) P_1 = w(j - D)(u - D) P_1$, that is,
+\begin{equation}\label{eq:ode_P1}
+(1 - w) D^2 P_1 + \big((v - j) + (j + u) w\big) D P_1 - j u w P_1 = 0.
+\end{equation}
+Replacing $w \mapsto w^{-1}$ sends $D \mapsto -D$ and $D^2 \mapsto D^2$, yielding after multiplication by $-w$:
+\begin{equation}\label{eq:ode_P2}
+(1 - w) D^2 P_2 + \big((j + u) + (v - j) w\big) D P_2 + j u P_2 = 0.
+\end{equation}
+Write $P_1'' = -a_1 P_1' - b_1 P_1$ and $P_2'' = -a_2 P_2' - b_2 P_2$ (with $' := D$), where
+\[
+a_1 = \frac{(v - j) + (j + u) w}{1 - w}, \quad b_1 = -\frac{j u w}{1 - w}, \qquad
+a_2 = \frac{(j + u) + (v - j) w}{1 - w}, \quad b_2 = \frac{j u}{1 - w}.
+\]
+Define $S := \frac{1 + w}{1 - w}$ and $\delta := v - u - 2j$. Direct addition and subtraction give the four exact cancellations
+\[
+a_1 + a_2 = s S, \qquad a_1 - a_2 = \delta, \qquad b_1 + b_2 = j u, \qquad b_2 - b_1 = j u S.
+\]
+Introduce the symmetric Laurent variable $y := 2 - w - w^{-1} = -(1 - w)^2/w$ and its Euler operator $\theta := y \frac{d}{dy}$. Observe that $S^2 = \frac{(1+w)^2}{(1-w)^2} = 1 - \frac{4}{y}$, $D y = -w + w^{-1} = -S y$, $D = -S\theta$, and $D S = \frac{2w}{(1-w)^2} = -\frac{2}{y}$.
+
+Define the four functions $h := P_1 P_2$, $g := D h = P_1' P_2 + P_1 P_2'$, $\tilde{g} := S^{-1} g = -\theta h$, $q := P_1' P_2 - P_1 P_2'$, and $r := P_1' P_2'$. Differentiating $g, q, r$ by $D$ and substituting $P_1'', P_2''$ yields:
+\begin{align*}
+D g &= -\tfrac{s}{2} S g - \tfrac{\delta}{2} q - j u h + 2 r,\\
+D q &= -\tfrac{\delta}{2} g - \tfrac{s}{2} S q + j u S h,\\
+D r &= -s S r - \tfrac{j u}{2} g - \tfrac{j u}{2} S q.
+\end{align*}
+Because $g = S \tilde{g}$ and $D = -S \theta$, the factor $-S$ divides out completely from the second and third equations, giving the polynomial-free relations
+\begin{equation}\label{eq:qr_elim}
+\big(\theta - \tfrac{s}{2}\big) q = \tfrac{\delta}{2} \tilde{g} - j u h = -\big(\tfrac{\delta}{2}\theta + j u\big) h,
+\qquad
+(\theta - s) r = \tfrac{j u}{2}(\tilde{g} + q) = \tfrac{j u}{2}(q - \theta h).
+\end{equation}
+For the first equation, $D g = D(S\tilde{g}) = -\frac{2}{y}\tilde{g} - S^2 \theta\tilde{g} = -\frac{2}{y}\tilde{g} - (1 - \frac{4}{y})\theta\tilde{g}$; equating this to $-\frac{s}{2}(1 - \frac{4}{y})\tilde{g} - \frac{\delta}{2} q - j u h + 2r$ and multiplying by $y$ gives
+\begin{equation}\label{eq:g_master}
+2(2\theta - s - 1)\tilde{g} = y\Big(\big(\theta - \tfrac{s}{2}\big)\tilde{g} + 2 r - \tfrac{\delta}{2} q - j u h\Big).
+\end{equation}
+Using the commutation identity $(\theta - c)(y F) = y(\theta + 1 - c) F$, apply $(\theta - s - 1)$ to~\eqref{eq:g_master} and substitute $(\theta - s)(2r) = j u(q - \theta h)$ from~\eqref{eq:qr_elim} to eliminate $r$:
+\[
+2(\theta - s - 1)(2\theta - s - 1)\tilde{g}
+= y\Big((\theta - s)\big(\theta - \tfrac{s}{2}\big)\tilde{g} + \big(j u - \tfrac{\delta}{2}(\theta - s)\big) q - j u(2\theta - s) h\Big).
+\]
+Now apply $(\theta - \frac{s}{2} - 1)$ and substitute $(\theta - \frac{s}{2}) q = -(\frac{\delta}{2}\theta + j u) h$ from~\eqref{eq:qr_elim} and $\tilde{g} = -\theta h$:
+\[
+\theta(s + 1 - \theta)(s + 2 - 2\theta)(s + 1 - 2\theta) h = y\, M(\theta) h,
+\]
+where the polynomial $M(t)$ in $t$ is
+\[
+M(t) = -t(t - s)\big(t - \tfrac{s}{2}\big)^2 - 2 j u \big(t - \tfrac{s}{2}\big)^2 - \big(j u - \tfrac{\delta}{2}(t - s)\big)\big(\tfrac{\delta}{2} t + j u\big).
+\]
+Writing $X := t(t - s)$ so that $(t - \frac{s}{2})^2 = X + \frac{s^2}{4}$, we collect powers of $X$:
+\[
+-M(t) = X^2 + \left(\frac{s^2 - \delta^2}{4} + 2 j u\right) X + \left(\frac{j u s(s + \delta)}{2} + (j u)^2\right).
+\]
+Since $s + \delta = 2(v - j)$ and $s - \delta = 2(u + j)$, the coefficient of $X$ is $(v - j)(u + j) + 2ju = uv + j(s - j)$, and the constant term is $ju s(v - j) + j^2 u^2 = ju(sv - jv) = j(s - j) uv$. Therefore
+\[
+-M(t) = \big(X + j(s - j)\big)(X + u v) = (j - t)(s - j - t)(u - t)(v - t).
+\]
+Hence $h(y) = P_1(w) P_2(w) = \sum_{r=0}^j d_r y^r$ (a polynomial of degree at most $j$ in $y$, since $P_1 P_2$ is a symmetric Laurent polynomial in $w$ of degree at most $j$) satisfies the fourth-order differential equation
+\begin{equation}\label{eq:L_annihilate}
+\Big[\theta(s + 1 - \theta)(s + 2 - 2\theta)(s + 1 - 2\theta) + y(j - \theta)(u - \theta)(v - \theta)(s - j - \theta)\Big] h(y) = 0.
+\end{equation}
+Extracting the coefficient of $y^r$ ($1 \le r \le j$) in~\eqref{eq:L_annihilate} yields
+\[
+r(s + 1 - r)(s + 2 - 2r)(s + 1 - 2r) d_r = -(j - r + 1)(u - r + 1)(v - r + 1)(s - j - r + 1) d_{r-1}.
+\]
+Because $s \notin \Z$, the left prefactor is nonzero for every $r \ge 1$, so $d_r$ is uniquely determined from $d_0 = h(0) = P_j(u, v; 1)^2 = (s)_j^2$. Direct division shows that $d_r^* := (-1)^r \binom{j}{r} (s - r)_{j - r} (s - 2r)_{j - r} (u)_r (v)_r$ satisfies $d_0^* = (s)_j^2$ and the exact same two-term ratio
+\[
+\frac{d_r^*}{d_{r-1}^*}
+= -\frac{j - r + 1}{r} \cdot \frac{1}{s - r + 1} \cdot \frac{s - j - r + 1}{(s - 2r + 2)(s - 2r + 1)} \cdot (u - r + 1)(v - r + 1).
+\]
+Thus $d_r = d_r^*$ for all $0 \le r \le j$, proving~\eqref{eq:Pj_identity} for generic $(u, v)$ and hence by polynomial continuity for all $(u, v) \in \C^2$.
+
+\medskip
+\noindent\textbf{Step 2: Reduction of $T_{2k-2}(u, v) \succeq 0$ on $\PP_2(\C)$ via Grace-Walsh-Szego.}
+Set $j := 2k - 2$. As in Theorem~\ref{thm:peeling}(a), multilinearity, spectral decomposition, and modulus congruence reduce $T_j(u, v; H_1, \dots, H_j) \in \PP_2(\C)$ to rank-one matrices $H_r = z_r z_r^*$ with $z_r = (1, w_r)^T$ and $|w_r| = 1$ (normalizing the first coordinate of each $z_r$ to $1$ by a unit-modulus phase). Let $M := T_j(u, v; z_1 z_1^*, \dots, z_j z_j^*)$. Its diagonal entries equal
+\[
+M_{11} = M_{22} = \sum_{s=0}^j \binom{j}{s} (u)_s (v)_{j - s} = (u + v)_j > 0
+\]
+(since $u + v \ge 2k - 2 = j$, so $(u + v)_j \ge j! > 0$). Its off-diagonal entry is
+\[
+M_{12} = \sum_{I \subseteq [j]} (u)_{|I|} (v)_{j - |I|} \left(\prod_{r \in I} w_r^{-1}\right)\left(\prod_{r \notin I} w_r\right)
+= \left(\prod_{r=1}^j w_r\right) \widetilde{P}_j(u, v; \zeta_1, \dots, \zeta_j),
+\]
+where $\zeta_r := w_r^{-2} \in S^1$ and $\widetilde{P}_j(u, v; \zeta_1, \dots, \zeta_j) := \sum_{s=0}^j (u)_s (v)_{j-s} e_s(\zeta_1, \dots, \zeta_j)$ is the unique multiaffine symmetric polarization of $P_j(u, v; w)$ (with $e_s$ the $s$-th elementary symmetric polynomial).
+
+Suppose now that $|P_j(u, v; w)| \le (u + v)_j$ for all $w \in S^1$. By the Maximum Modulus Principle, $|P_j(u, v; w)| \le (u + v)_j$ holds throughout the closed unit disk $\overline{\DD} = \{w \in \C : |w| \le 1\}$. For any $\lambda \in \C$ with $|\lambda| > (u + v)_j$, the polynomial $Q_\lambda(w) := P_j(u, v; w) - \lambda$ has no zeros in the compact convex circular region $\overline{\DD}$. By the Grace-Walsh-Szego Coincidence Theorem~\cite{Grace1902,Walsh1922,Szego1922,RahmanSchmeisser} (which applies to all polynomials of degree at most $j$ on a convex circular region, and can equally be verified by perturbing $u \mapsto u + \varepsilon$ so $(u + \varepsilon)_j \neq 0$ and passing to $\varepsilon \to 0$), for every $(\zeta_1, \dots, \zeta_j) \in \overline{\DD}^j$ there exists $\zeta \in \overline{\DD}$ with $\widetilde{P}_j(u, v; \zeta_1, \dots, \zeta_j) - \lambda = Q_\lambda(\zeta) \neq 0$. Since $|\lambda| > (u + v)_j$ was arbitrary, $|\widetilde{P}_j(u, v; \zeta_1, \dots, \zeta_j)| \le (u + v)_j$, hence $|M_{12}| \le M_{11}$ and $M \in \PP_2(\C)$.
+
+\medskip
+\noindent\textbf{Step 3: Verification of $|P_{2k-2}(u, v; w)|^2 \le (u + v)_{2k-2}^2$ on $S^1$ in regimes (i), (ii), (iii).}
+For $w \in S^1$, we have $\bar{w} = w^{-1}$ and $y := 2 - w - w^{-1} = |1 - w|^2 \in [0, 4]$. By~\eqref{eq:Pj_identity},
+\begin{equation}\label{eq:diff_Ar}
+(u + v)_{2k-2}^2 - |P_{2k-2}(u, v; w)|^2 = \sum_{r=1}^{2k-2} A_r(u, v)\, y^r,
+\end{equation}
+where $A_r(u, v) := (-1)^{r-1} \binom{2k-2}{r} (u + v - r)_{2k-2-r} (u + v - 2r)_{2k-2-r} (u)_r (v)_r$.
+
+\smallskip
+\emph{Regime (i): Boundary $u + v = 2k - 2$, $\min(u, v) \ge k - 2$ (all $k \ge 2$).}
+By $u \leftrightarrow v$ symmetry, assume $k - 2 \le v \le k - 1 \le u \le k$. For $1 \le r \le k - 1$, the falling factorial $(2k - 2 - 2r)_{2k - 2 - r}$ starts at the nonnegative integer $2k - 2 - 2r$ and has length $2k - 2 - r > 2k - 2 - 2r$, so it contains the factor $0$ and $A_r(u, v) = 0$. For $k \le r \le 2k - 2$, set $p := r - k \in \{0, \dots, k - 2\}$. Then $(2k - 2 - r)_{2k-2-r} = (2k - 2 - r)! > 0$, while $(2k - 2 - 2r)_{2k-2-r}$ is a product of $2k - 2 - r$ strictly negative numbers (starting at $-2p - 2 < 0$), hence has sign $(-1)^{2k - 2 - r} = (-1)^r$. If $v \in \{k - 2, k - 1\}$ then $(v)_r = 0$ so $A_r = 0$. If $k - 2 < v < k - 1$ (so $k - 1 < u < k$), then $(u)_r$ has $p$ negative factors and $(v)_r$ has $p + 1$ negative factors, giving $\sgn((u)_r(v)_r) = (-1)^{2p+1} = -1$. Multiplying signs gives $\sgn(A_r) = (-1)^{r-1} \cdot (-1)^r \cdot (-1) = +1$, so $A_r(u, v) \ge 0$ for all $1 \le r \le 2k - 2$.
+
+\smallskip
+\emph{Regime (ii): Zhan strip $v \in [k - \tfrac{3}{2}, k - 1]$, $u = v + 1$ (all $k \ge 2$).}
+Write $u + v = 2v + 1 = 2k - 2 + \theta$ with $\theta \in [0, 1]$. The endpoint $\theta = 0$ is already proved in Regime~(i). For $\theta = 1$ ($v = k - 1$, $u = k$), $(v)_r = 0$ for $r \ge k$, $(2k - 1 - 2r)_{2k-2-r} = 0$ for $2 \le r \le k - 1$ (since its last factor is $2 - r \le 0$ and its first is $2k - 1 - 2r \ge 1$), and $A_1(k, k - 1) > 0$. Now suppose $\theta \in (0, 1)$, so $k - \tfrac{3}{2} < v < k - 1$ and $k - \tfrac{1}{2} < u < k$. Since $2k - 2 + \theta - r - (2k - 2 - r - 1) = 1 + \theta > 0$, we have $(u + v - r)_{2k - 2 - r} > 0$ for all $1 \le r \le 2k - 2$. The factor $(2k - 2 - 2r + \theta)_{2k - 2 - r}$ is the product of $m + \theta$ over integers $m$ from $2k - 2 - 2r$ down to $1 - r$:
+\begin{itemize}
+\item For $1 \le r \le k - 1$: $2k - 2 - 2r \ge 0$ and $1 - r \le 0$, so the strictly negative factors are precisely $m \in \{-1, \dots, -(r - 1)\}$, giving sign $(-1)^{r-1}$. Meanwhile, since $v > k - \tfrac{3}{2} > k - 2$, all factors of $(v)_r$ and $(u)_r$ are strictly positive. Thus $\sgn(A_r) = (-1)^{r-1} \cdot (-1)^{r-1} \cdot (+1) = +1$.
+\item For $k \le r \le 2k - 2$: the largest factor is $2k - 2 - 2r + \theta \le -2 + \theta < 0$, so all $2k - 2 - r$ factors are strictly negative, giving sign $(-1)^r$. As in Regime~(i), since $k - 2 < v < k - 1 < u < k$, we have $\sgn((u)_r(v)_r) = -1$. Thus $\sgn(A_r) = (-1)^{r-1} \cdot (-1)^r \cdot (-1) = +1$.
+\end{itemize}
+Hence every coefficient $A_r(v + 1, v) \ge 0$ individually for all $1 \le r \le 2k - 2$ and all $v \in [k - \tfrac{3}{2}, k - 1]$.
+
+\smallskip
+\emph{Regime (iii): Strip $k = 3, \beta = 2$ ($v = 1 + w$, $u = 3 + w$, $w \ge 0$).}
+Set $t := y/4 \in [0, 1]$, so $y^r = 4^r t^r$. In~\eqref{eq:diff_Ar}, write $C_{4,r}(w) := 4^r A_r(3 + w, 1 + w)$ ($r = 1, 2, 3, 4$). Substituting $t^r = t^r (t + (1 - t))^{4 - r}$ and expanding in the degree-$4$ Bernstein basis $\{t^m (1 - t)^{4 - m}\}_{m=1}^4$ gives the exact polynomial identity in $\Z[w, t]$:
+\[
+\sum_{r=1}^4 C_{4,r}(w)\, t^r
+= B_{4,1}(w) t(1 - t)^3 + B_{4,2}(w) t^2(1 - t)^2 + B_{4,3}(w) t^3(1 - t) + B_{4,4}(w) t^4,
+\]
+where
+\begin{align*}
+B_{4,1}(w) &= C_{4,1}(w)\\
+           &= 128 w (w + 1)^3 (w + 3) (2w + 1)^2 (2w + 3),\\
+B_{4,2}(w) &= 3 C_{4,1}(w) + C_{4,2}(w)\\
+           &= 384 w (w + 1)^2 (w + 3) (2w + 1) (2w^3 + 9w^2 + 13w + 3),\\
+B_{4,3}(w) &= 3 C_{4,1}(w) + 2 C_{4,2}(w) + C_{4,3}(w)\\
+           &= 128 w (w + 1)^2 (w + 3) (2w + 1) (4w^3 + 18w^2 + 33w + 17),\\
+B_{4,4}(w) &= C_{4,1}(w) + C_{4,2}(w) + C_{4,3}(w) + C_{4,4}(w)\\
+           &= 128 w (w + 1)^2 (w + 3) (w^2 + w + 1) (2w^2 + 8w + 11).
+\end{align*}
+Every factor of $B_{4,1}, B_{4,2}, B_{4,3}, B_{4,4}$ has strictly positive coefficients (expanded forms appear in Appendix~\ref{app:bernstein}, and the four polynomial identities are formally certified in Lean~4 by \nolinkurl{bernstein_k3_beta2_identity}). Hence $B_{4,m}(w) \ge 0$ for all $w \ge 0$ and $t \in [0, 1]$, proving~\eqref{eq:bernstein_main} and completing Theorem~\ref{thm:peeling}.
+\end{proof}
+
+\section{Proofs of Theorem~\ref{thm:loworder} and Theorem~\ref{thm:haynsworth}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:loworder}]
+\textbf{(a) Exact resolution for $n \in \{3, 4, 5, 6, 7\}$.}
+The necessity inclusion $\subseteq$ in~\eqref{eq:exact_n7} holds for every $n \ge 3$ by Theorem~\ref{thm:lower}, and $\Lambda(\beta) \subseteq \HH_n^{\C}(\beta)$ by Remark~\ref{rem:boundary}(4). It remains to prove sufficiency of $\alpha \ge \alpha_*(n, \beta)$ for $n = 3, 4, 5, 6, 7$.
+\begin{itemize}
+\item \emph{$n = 3$:} Known from~\cite[Corollary~3.4]{GKR2014}, and also recovered directly by Lemma~\ref{lem:one_peel} with $m = 3$ (for $\alpha > \max(1, |\beta|)$, we have $u, v > 0$ and $\alpha - 1 > 0$, so both $\Psi(u-1,v)$ and $\Psi(u,v-1)$ preserve $\PP_2(\C)$ by Remark~\ref{rem:boundary}(2); the boundary $\alpha = \max(1, |\beta|)$ follows by entrywise continuity of $\Psi_{\alpha,\beta}[A]$ as $\alpha \downarrow \max(1, |\beta|)$).
+\item \emph{$n = 4$ ($k = 2$):} By Theorem~\ref{thm:lifting}(b) (using the $n = 3$ base case), it suffices to prove preservation on $\mathcal{S}_2^{(1)} \cup \mathcal{S}_2^{(2)}$. For any strictly interior point $(u, v)$ with $u + v > 2$ and $\min(u, v) \ge 0$, the only nontrivial depth in Lemma~\ref{lem:iter_peel} is $\ell = 2$ ($m = 2 = k$), where $T_2(u, v)$ preserves $\PP_2(\C)$ by Theorem~\ref{thm:peeling}(a). Hence $\Psi(u, v)$ preserves $\PP_4(\C)$ for all $u + v > 2, \min(u, v) \ge 0$. For the boundary $u + v = 2$ (where $\alpha = 2 > 0$), taking $\alpha' = 2 + \delta \downarrow 2$ (fixing $\beta$, so $u' = u + \delta/2$, $v' = v + \delta/2$) gives $\Psi_{\alpha',\beta}[A] \to \Psi_{2,\beta}[A]$ entrywise, so $\Psi_{2,\beta}[A] \in \PP_4(\C)$ by closedness of $\PP_4(\C)$.
+\item \emph{$n = 5$ ($k = 2$):} Immediate from the $n = 4$ result and Theorem~\ref{thm:lifting}(a).
+\item \emph{$n = 6$ ($k = 3$):} By Theorem~\ref{thm:lifting}(b) (using the $n = 5$ result), it suffices to prove preservation on $\mathcal{S}_3^{(1)}$ ($v \in [3/2, 2)$, $u = v + 1$) and $\mathcal{S}_3^{(2)}$ ($v \in [1, 2)$, $u = v + 2$). For any strictly interior point $u + v > 4$ in $\mathcal{S}_3^{(1)} \cup \mathcal{S}_3^{(2)}$, the nontrivial depths in Lemma~\ref{lem:iter_peel} are precisely $\ell = 3$ ($m = 3 = k$) and $\ell = 4$ ($m = 2$). At $\ell = 3$, Theorem~\ref{thm:peeling}(a) gives $T_3(u, v) \succeq 0$ on $\PP_3(\C)$. At $\ell = 4$, Theorem~\ref{thm:peeling}(b)(ii) gives $T_4(u, v) \succeq 0$ on $\PP_2(\C)$ throughout $\mathcal{S}_3^{(1)}$, and Theorem~\ref{thm:peeling}(b)(iii) (with $w = v - 1 \in [0, 1)$) gives $T_4(u, v) \succeq 0$ on $\PP_2(\C)$ throughout $\mathcal{S}_3^{(2)}$. Thus Lemma~\ref{lem:iter_peel} yields preservation for all $u + v > 4$ in $\mathcal{S}_3^{(1)} \cup \mathcal{S}_3^{(2)}$, and boundary points $u + v = 4$ follow by continuity as $\alpha' \downarrow 4$ (fixing $\beta$).
+\item \emph{$n = 7$ ($k = 3$):} Immediate from the $n = 6$ result and Theorem~\ref{thm:lifting}(a).
+\end{itemize}
+
+\medskip
+\noindent\textbf{(b) Improved all-dimension upper bound for $n \ge 8$.}
+We prove by induction on $n \ge 8$ that $\Psi_{\alpha,\beta}$ preserves $\PP_n(\C)$ whenever $\beta \in \Z$ and $\alpha \ge |\beta| + 2n - 10$. Note that for every $n \ge 8$, $|\beta| + 2n - 10 \ge 2n - 10 \ge n - 2 \ge 6 > 1$ and $u, v = (\alpha \pm \beta)/2 \ge n - 5 \ge 3 > 0$.
+\begin{itemize}
+\item \emph{Base case $n = 8$:} Let $\alpha \ge |\beta| + 6$. Both shifted pairs $(u - 1, v)$ and $(u, v - 1)$ have sum $\alpha' = \alpha - 1 \ge |\beta| + 5$ and difference $\beta' = \beta \mp 1$. Since $|\beta'| \le |\beta| + 1$, we have $|\beta'| + 4 \le |\beta| + 5 \le \alpha'$ and $\alpha' \ge 5$, so $\alpha' \ge \max(5, |\beta'| + 4) = \alpha_*(7, \beta')$. By part~(a) at $n = 7$, both $\Psi(u - 1, v)$ and $\Psi(u, v - 1)$ preserve $\PP_7(\C)$, so Lemma~\ref{lem:one_peel} implies $\Psi_{\alpha,\beta}$ preserves $\PP_8(\C)$.
+\item \emph{Induction step $n - 1 \to n$ ($n \ge 9$):} Let $\alpha \ge |\beta| + 2n - 10$. Both shifted pairs have $\alpha' = \alpha - 1 \ge |\beta| + 2n - 11$ and $|\beta'| \le |\beta| + 1$, whence $\alpha' \ge |\beta'| + 2(n - 1) - 10$. By the induction hypothesis both preserve $\PP_{n-1}(\C)$, and Lemma~\ref{lem:one_peel} implies $\Psi_{\alpha,\beta}$ preserves $\PP_n(\C)$.
+\end{itemize}
+Combining this with Theorem~\ref{thm:lower} yields~\eqref{eq:n8_sandwich}.
+
+\medskip
+\noindent\textbf{(c) Finite-dimensional reduction.}
+If the stated positivity of $T_j(u, v)$ holds on $\mathcal{S}_k^{(1)} \cup \mathcal{S}_k^{(2)}$ for $3 \le m \le k - 1$ (and at $m = 2$ on $\mathcal{S}_k^{(2)}$, since $m = k$ and $m = 2$ on $\mathcal{S}_k^{(1)}$ are already proved in Theorem~\ref{thm:peeling}), then Lemma~\ref{lem:iter_peel}, boundary continuity as $\alpha' \downarrow 2k - 2$, and Theorem~\ref{thm:lifting}(b) establish~\eqref{eq:exact_n7} for $n = 2k$, and Theorem~\ref{thm:lifting}(a) lifts it immediately to $n = 2k + 1$.
+\end{proof}
+
+Theorem~\ref{thm:loworder}(c) isolates the exact finite-dimensional barrier to resolving Zhan's conjecture for all $n \ge 8$:
+
+\begin{conjecture}[Master Peeling Positivity Conjecture]\label{conj:master}
+For every $k \ge 4$, every $(u, v) \in \mathcal{S}_k^{(1)} \cup \mathcal{S}_k^{(2)}$, and every pair $(j, m)$ with $2 \le m \le k - 1$ and $j + m = 2k$, the multilinear operator $T_j(u, v; H_1, \dots, H_j)$ preserves $\PP_m(\C)$ for all $H_1, \dots, H_j \in \PP_m(\C)$.
+\end{conjecture}
+
+\begin{proof}[Proof of Theorem~\ref{thm:haynsworth}]
+\textbf{(a) Exact vanishing moments.}
+Fix $k \ge 2$, $2 \le m \le k$, $j = 2k - m$, and $0 \le r \le j - m$. First assume $(u)_j \neq 0$ and $(v)_j \neq 0$. Using $\binom{j}{i}(i)_r = (j)_r \binom{j - r}{i - r}$ (for $i \ge r$) and substituting $i' := i - r \in \{0, \dots, j - r\}$, we factor $(u)_i = (u)_r (u - r)_{i'}$ and apply Lemma~\ref{lem:cv_rising} with $d = j - r$, $x = u - r$, and $y = v$:
+\[
+\sum_{i=0}^j \frac{\binom{j}{i}(i)_r}{(u)_i (v)_{j - i}}
+= \frac{(j)_r}{(u)_r} \sum_{i'=0}^{j - r} \frac{\binom{j - r}{i'}}{(u - r)_{i'} (v)_{(j - r) - i'}}
+= \frac{(j)_r\, \rfac{\big((u - r) + v - 2(j - r) + 2\big)}{j - r}}{(u)_j (v)_{j - r}}.
+\]
+Now substitute $u + v = 2k - 2$ and $j = 2k - m$. The base of the rising factorial simplifies to
+\[
+(u + v) - 2j + r + 2 = 2k - 2j + r = m - j + r.
+\]
+Because $0 \le r \le j - m$, the starting integer satisfies $m - j + r \le 0$, while the ending integer satisfies $(m - j + r) + (j - r) - 1 = m - 1 \ge 0$ (since $m \ge 2$). Therefore $0$ is one of the factors in $\rfac{(m - j + r)}{j - r}$, so this rising factorial vanishes identically. This proves~\eqref{eq:haynsworth_moment}. Multiplying~\eqref{eq:haynsworth_moment} by $(u)_j (v)_j$ yields~\eqref{eq:haynsworth_poly} on the dense open set $\{(u, v) : u + v = 2k - 2,\; (u)_j(v)_j \neq 0\}$, and hence identically as a polynomial identity on $u + v = 2k - 2$.
+
+\medskip
+\noindent\textbf{(b) Totally $C^{-1}$-isotropic subspace of degree-$m$ subcube annihilators.}
+Let $z_1, \dots, z_j \in (S^1)^m$ and let $Z \in \C^{m \times 2^j}$ be the matrix whose $I$-th column ($I \subseteq [j]$) is $w_I := (\bigcirc_{r \in I} z_r) \circ (\bigcirc_{r \notin I} \bar{z}_r)$, so that $T_j(u, v; z_1 z_1^*, \dots, z_j z_j^*) = Z C Z^*$ with $C = \diag((u)_{|I|}(v)_{j-|I|})_{I \subseteq [j]}$. As in Theorem~\ref{thm:peeling}(a), the first $m$ vectors satisfy $\bigcirc_{r=1}^m (\bar{z}_r - \overline{z_{r,r}}^2 z_r) = \mathbf{0}_m$. Multiplying this zero vector entrywise by $\bigcirc_{r \in L} z_r \circ \bigcirc_{r \in \{m+1,\dots,j\} \setminus L} \bar{z}_r$ for any subset $L \subseteq \{m + 1, \dots, j\}$ yields $2^{j-m}$ linearly independent vectors $a_L \in \ker(Z) \subseteq \C^{2^j}$ supported on disjoint subcubes $\{I_0 \cup L : I_0 \subseteq [m]\}$ of the Boolean cube $2^{[j]}$, with entries
+\[
+(a_L)_{I_0 \cup L} = \prod_{r \in I_0} (-\overline{z_{r,r}}^2) \quad (I_0 \subseteq [m]), \qquad (a_L)_I = 0 \quad \text{if } I \cap \{m + 1, \dots, j\} \neq L.
+\]
+For $L \neq L'$, the supports of $a_L$ and $a_{L'}$ are disjoint, so $a_L^* C^{-1} a_{L'} = 0$ immediately. For $L = L'$ of cardinality $\ell := |L| \in \{0, \dots, j - m\}$, since $|(a_L)_{I_0 \cup L}|^2 = 1$, we have
+\[
+a_L^* C^{-1} a_L
+= \sum_{s=0}^m \frac{\binom{m}{s}}{(u)_{s + \ell} (v)_{j - s - \ell}}
+= \frac{1}{(u)_\ell (v)_{j - m - \ell}} \sum_{s=0}^m \frac{\binom{m}{s}}{(u - \ell)_s (v - (j - m - \ell))_{m - s}}.
+\]
+Applying Lemma~\ref{lem:cv_rising} with $d = m$, $x = u - \ell$, and $y = v - (j - m - \ell)$ gives numerator $\rfac{((u - \ell) + (v - j + m + \ell) - 2m + 2)}{m} = \rfac{(u + v - j - m + 2)}{m} = \rfac{0}{m} = 0$ (using $j + m = 2k$ and $u + v = 2k - 2$). (Equivalently, $\sum_{s=0}^m \binom{m}{s} g(s + \ell)$ is a linear combination of the first $j - m + 1$ factorial moments~\eqref{eq:haynsworth_moment}.) Hence $a_L^* C^{-1} a_{L'} = 0$ for all $L, L' \subseteq \{m + 1, \dots, j\}$, so $W = \operatorname{span}\{a_L\}$ is a $2^{j-m}$-dimensional totally $C^{-1}$-isotropic subspace of $\ker(Z)$.
+\end{proof}
+
+\begin{remark}[Haynsworth inertia interpretation of the $n = 8$ barrier]
+By Haynsworth's inertia theorem~\cite{Haynsworth1968} applied to $Z C Z^*$, when $m = k$ we have $j = k$, the negative inertia of $C$ is $n_-(C) = 1$, and $W$ has dimension $2^0 = 1$, which already matches $n_-(C)$ and makes Cauchy-Schwarz exact (Theorem~\ref{thm:peeling}(a)). At the first intermediate case $k = 4, j = 5, m = 3$ ($n = 8$), however, $n_-(C) = \binom{5}{0} + \binom{5}{1} = 6$ whereas $\dim(W) = 2^{5-3} = 4 < 6$, showing cleanly why subcube Cauchy-Schwarz alone cannot absorb all $6$ negative modes of $C$ and why Conjecture~\ref{conj:master} at $(k, j, m) = (4, 5, 3)$ requires genuinely non-subcube phase coupling.
+\end{remark}
+
+\section{Multi-Layer Verification and Honest Lean 4 Scope}
+
+To guarantee full auditability and zero arithmetic or transcription errors, the algebraic, rational-witness, polynomial, and numerical components of this paper are accompanied by an open-source MIT-licensed verification suite at
+\[
+\text{\url{https://github.com/lluiseriksson/complex-entrywise-powers-critical-exponents}}
+\]
+organized into four independent verification layers:
+\begin{enumerate}
+\item \textbf{Zero-float exact rational layer (\nolinkurl{verify/verify_zero_float.py}):} Pure Python standard library (\texttt{fractions.Fraction} only; verified by AST audit to contain $0$ floating-point imports, $0$ floating-point literals, and $0$ floating-point calls). Certifies the rational Pythagorean witnesses for $n = 3, 5, 7$, exact Chu-Vandermonde identities for $k = 2, \dots, 7$, the all-$j$ polynomial identity~\eqref{eq:Pj_identity} up to $j = 6$ (plus exact fourth-order Taylor-jet $D$-module checks), the exact Bernstein decomposition and nonnegativity for $k = 3, \beta = 2$, and the Haynsworth vanishing moments~\eqref{eq:haynsworth_moment} for $k = 2, \dots, 5$.
+\item \textbf{High-precision numerical layer (\nolinkurl{verify/hp_check.py}):} 50-digit \texttt{mpmath} (\texttt{mp.dps = 50}) checks of actual $\Psi_{\alpha,\beta}[A_\epsilon]$ matrices (confirming negative quadratic forms for $n = 3, 5, 7$ below $\alpha_*$) and randomized extreme-point tests of $T_k$ and $T_{2k-2}$ on $\PP_k(\C)$ and $\PP_2(\C)$.
+\item \textbf{Adversarial test suite (\nolinkurl{tests/test_suite.py}):} Executed under \texttt{pytest -W error}, combining the AST zero-float gate, exact digit parity checks (\nolinkurl{verify/check_tex_parity.py}), and five adversarial negative controls (Chu-Vandermonde positivity violation below $u + v = 2k - 2$, violation of $|P_4(e^{i\theta})| \le (u+v)_4$ at $v = 1/2 < 1$, Haynsworth nonvanishing at $r = j - m + 1$, witness non-orthogonality at exponent $-(k+1)$, and $D$-module perturbation breakage).
+\item \textbf{Formal Lean~4.36.0 layer:} Inside \texttt{lean/}, \texttt{ComplexPowers.lean} and \texttt{AuditAxioms.lean} build from Lean~4 \texttt{Init} alone with zero Mathlib dependencies, warnings treated as errors (\nolinkurl{-DwarningAsError=true}), and zero \texttt{sorry}, \texttt{admit}, or \texttt{native\_decide}. Every exported theorem depends only on standard axioms subset of $\{\texttt{propext}, \texttt{Quot.sound}\}$ (specifically either \texttt{[propext]} or empty, with zero \texttt{Classical.choice}).
+\end{enumerate}
+
+Table~\ref{tab:lean_scope} states the exact correspondence between manuscript theorems and Lean~4 declarations. We emphasize explicitly that Lean~4 verifies the exact algebraic, arithmetic, rational-witness, threshold-shifting, Chu-Vandermonde, Bernstein, and Haynsworth polynomial cores, whereas the analytic steps (Wirtinger $C^j(\C)$ differentiation, rank-one integral peeling, boundary continuity as $\alpha' \downarrow \alpha_*$, density of $\PP_n^{++}(\C)$, and the Grace-Walsh-Szego coincidence theorem) are proved analytically in Sections~2 through~5.
+
+\begin{table}[t]
+\centering
+\caption{Exact theorem-to-declaration map for the Lean~4.36.0 \texttt{Init}-only formalization in \texttt{lean/ComplexPowers.lean} (all 17 exported theorems audited via \texttt{lean/AuditAxioms.lean} with standard axioms subset of $\{\texttt{propext}, \texttt{Quot.sound}\}$).}
+\label{tab:lean_scope}
+\renewcommand{\arraystretch}{1.18}
+\setlength{\tabcolsep}{3.5pt}
+\scriptsize
+\begin{tabular}{@{}lll@{}}
+\toprule
+Manuscript Result & Lean 4 Declaration (\texttt{ComplexPowers.*}) & Verified Core \\
+\midrule
+Theorem~\ref{thm:lower} & \texttt{pythagorean\_circle\_id} & $(1-t^2)^2+(2t)^2=(1+t^2)^2\ \forall t\in\Z$ \\
+Theorem~\ref{thm:lower} & \texttt{pythagorean\_witness\_n3}, \texttt{n5} & Exact $\Z[i]$ annihilator orthog. \& norm ($n=3,5$) \\
+Theorem~\ref{thm:lifting}(a) & \texttt{even\_to\_odd\_threshold\_shift} & All-$k$ doubled-coordinate $2k \to 2k+1$ shift \\
+Theorem~\ref{thm:lifting}(b) & \texttt{odd\_to\_even\_large\_v\_shift} & All-$k$ large-$v$ shift $2k-1 \to 2k$ \\
+Theorem~\ref{thm:lifting}(b) & \texttt{schur\_beta\_strip\_reduction} & All-$k$ Schur strip reduction $\beta \ge 2 \to \beta = 2$ \\
+Theorem~\ref{thm:loworder}(b) & \texttt{improved\_upper\_bound\_strict} & $\beta + 2n - 10 \ge n - 2$ and $< \beta + 2n - 6$ ($n \ge 8$) \\
+Theorem~\ref{thm:peeling}(a) & \texttt{k2\_peeling\_identity} & Exact $k = 2$ peeling polynomial identity \\
+Theorem~\ref{thm:peeling}(a) & \texttt{chu\_vandermonde\_k2}, \texttt{k3}, \texttt{k4} & Boundary Chu-Vandermonde identities ($k = 2, 3, 4$) \\
+Theorem~\ref{thm:peeling}(b)(iii) & \texttt{bernstein\_k3\_beta2\_nonneg} & $B_{4,1}(w),\dots,B_{4,4}(w) \ge 0$ for $w \ge 0$ \\
+Theorem~\ref{thm:peeling}(b)(iii) & \texttt{bernstein\_k3\_beta2\_coeff\_identities} & Exact $\Z[w]$ identities $C_{4,r} \leftrightarrow B_{4,m}$ \\
+Theorem~\ref{thm:peeling}(b)(iii) & \texttt{bernstein\_homog\_basis}, \texttt{identity} & Full homogenized Bernstein identity in $\Z[w,a,b]$ \\
+Theorem~\ref{thm:haynsworth}(a) & \texttt{haynsworth\_j4\_m2}, \texttt{haynsworth\_j5\_m3} & Vanishing moments $r = 0,1,2$ at $(4,2)$ and $(5,3)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\appendix
+
+\section{Exact Rational Pythagorean-Circle Witnesses (\texorpdfstring{$n = 3, 5, 7$}{n = 3, 5, 7})}\label{app:witnesses}
+
+In Theorem~\ref{thm:lower}, take $u_j = \frac{1 - j^2}{1 + j^2} + i\frac{2j}{1 + j^2} \in S^1 \cap \Q(i)$ for $0 \le j \le 2s_*$. Below we record the exact primitive Gaussian-integer annihilators $v = (v_0, \dots, v_{2s_*})^T \in \Z[i]^{2s_* + 1}$ satisfying $v^* u^{\circ d} = 0$ for all $-(s_* - 1) \le d \le s_*$, together with the exact nonzero inner product $v^* u^{\circ (-s_*)}$ and squared norm $|v^* u^{\circ (-s_*)}|^2$ (all verified digit-for-digit against \texttt{verify/verify\_zero\_float.py}).
+
+\begin{itemize}
+\item \textbf{$n = 3$ ($s_* = 1$, rules out $b < 0$, i.e., $\alpha < |\beta|$):}
+\[
+v = (1 - 2i,\; -6 + 2i,\; 5)^T,
+\qquad v^* u^{\circ (-1)} = -4 + 4i,
+\qquad |v^* u^{\circ (-1)}|^2 = 32.
+\]
+\item \textbf{$n = 5$ ($s_* = 2$, rules out $0 < b < 1$, i.e., $|\beta| < \alpha < |\beta| + 2$):}
+\[
+v = (1 - 4i,\; -40 + 24i,\; 270 - 60i,\; -520 + 40i,\; 289)^T,
+\]
+\[
+v^* u^{\circ (-2)} = -\frac{192}{5},
+\qquad |v^* u^{\circ (-2)}|^2 = \frac{36864}{25}.
+\]
+\item \textbf{$n = 7$ ($s_* = 3$, rules out $1 < b < 2$, i.e., $|\beta| + 2 < \alpha < |\beta| + 4$):}
+\begin{align*}
+v = \big(&1 - 6i,\; -168 + 120i,\; 4875 - 1500i,\; -38000 + 6000i,\\
+         &108375 - 8670i,\; -125736 + 4056i,\; 50653\big)^T,
+\end{align*}
+\[
+v^* u^{\circ (-3)} = -\frac{43776}{221} - \frac{20736}{221} i,
+\qquad |v^* u^{\circ (-3)}|^2 = \frac{10616832}{221}.
+\]
+\end{itemize}
+
+\section{Exact Bernstein Polynomials for \texorpdfstring{$k = 3$, $\beta = 2$}{k = 3, beta = 2}}\label{app:bernstein}
+
+For $k = 3, \beta = 2$ ($v = 1 + w$, $u = 3 + w$, $w \ge 0$), the four degree-$8$ Bernstein polynomials in~\eqref{eq:bernstein_main} (with $B_{4,0}(w) \equiv 0$) have the following exact factored and expanded forms, each with strictly positive coefficients on $w, w^2, \dots, w^8$:
+{\small
+\begin{align*}
+B_{4,1}(w)
+&= 128 w (w + 1)^3 (w + 3) (2w + 1)^2 (2w + 3)\\
+&= 1024 w^8 + 8704 w^7 + 29440 w^6 + 52096 w^5 + 52480 w^4 + 30208 w^3 + 9216 w^2 + 1152 w,\\[4pt]
+B_{4,2}(w)
+&= 384 w (w + 1)^2 (w + 3) (2w + 1) (2w^3 + 9w^2 + 13w + 3)\\
+&= 1536 w^8 + 15360 w^7 + 62592 w^6 + 132864 w^5 + 154752 w^4 + 97152 w^3 + 29952 w^2 + 3456 w,\\[4pt]
+B_{4,3}(w)
+&= 128 w (w + 1)^2 (w + 3) (2w + 1) (4w^3 + 18w^2 + 33w + 17)\\
+&= 1024 w^8 + 10240 w^7 + 43520 w^6 + 101248 w^5 + 135680 w^4 + 103168 w^3 + 40960 w^2 + 6528 w,\\[4pt]
+B_{4,4}(w)
+&= 128 w (w + 1)^2 (w + 3) (w^2 + w + 1) (2w^2 + 8w + 11)\\
+&= 256 w^8 + 2560 w^7 + 10880 w^6 + 25600 w^5 + 36224 w^4 + 32128 w^3 + 17152 w^2 + 4224 w.
+\end{align*}
+}
+
+{\raggedright
+\begin{thebibliography}{12}
+
+\bibitem{BhatiaElsner}
+R.~Bhatia and L.~Elsner,
+Positivity preserving Hadamard matrix functions,
+\emph{Positivity} \textbf{11}(4) (2007), 583-588.
+
+\bibitem{FitzHorn}
+C.~H.~FitzGerald and R.~A.~Horn,
+On fractional Hadamard powers of positive definite matrices,
+\emph{J.~Math.~Anal.~Appl.} \textbf{61} (1977), 633-642.
+
+\bibitem{Grace1902}
+J.~H.~Grace,
+The zeros of a polynomial,
+\emph{Proc.~Cambridge Philos.~Soc.} \textbf{11} (1902), 352-357.
+
+\bibitem{GKR2014}
+D.~Guillot, A.~Khare, and B.~Rajaratnam,
+On fractional Hadamard powers of positive block matrices,
+preprint \texttt{arXiv:1404.6839v1} (27 April 2014, 17 pages).
+
+\bibitem{GKR2015}
+D.~Guillot, A.~Khare, and B.~Rajaratnam,
+Complete characterization of Hadamard powers preserving Loewner positivity, monotonicity, and convexity,
+\emph{J.~Math.~Anal.~Appl.} \textbf{425}(2) (2015), 1089-1107 (preprint \texttt{arXiv:1311.1581}).
+
+\bibitem{Haynsworth1968}
+E.~V.~Haynsworth,
+Determination of the inertia of a partitioned Hermitian matrix,
+\emph{Linear Algebra Appl.} \textbf{1}(1) (1968), 73-81.
+
+\bibitem{Hiai2009}
+F.~Hiai,
+Monotonicity for entrywise functions of matrices,
+\emph{Linear Algebra Appl.} \textbf{431}(8) (2009), 1125-1146 (preprint \texttt{arXiv:0709.1235}).
+
+\bibitem{RahmanSchmeisser}
+Q.~I.~Rahman and G.~Schmeisser,
+\emph{Analytic Theory of Polynomials},
+London Mathematical Society Monographs, New Series, Vol.~26, Oxford University Press, Oxford, 2002.
+
+\bibitem{Rudin59}
+W.~Rudin,
+Positive definite sequences and absolutely monotonic functions,
+\emph{Duke Math.~J.} \textbf{26} (1959), 617-622.
+
+\bibitem{Schoenberg42}
+I.~J.~Schoenberg,
+Positive definite functions on spheres,
+\emph{Duke Math.~J.} \textbf{9} (1942), 96-108.
+
+\bibitem{Szego1922}
+G.~Szeg\H{o},
+Bemerkungen zu einem Satz von J.~H.~Grace \"uber die Wurzeln algebraischer Gleichungen,
+\emph{Math.~Z.} \textbf{13} (1922), 28-55.
+
+\bibitem{Walsh1922}
+J.~L.~Walsh,
+On the location of the roots of certain types of polynomials,
+\emph{Trans.~Amer.~Math.~Soc.} \textbf{24}(3) (1922), 163-180.
+
+\end{thebibliography}
+}
+
+\end{document}

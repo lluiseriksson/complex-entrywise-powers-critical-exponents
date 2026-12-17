@@ -1,0 +1,19 @@
+import ComplexPowers
+
+#print axioms ComplexPowers.pythagorean_circle_id
+#print axioms ComplexPowers.pythagorean_witness_n3
+#print axioms ComplexPowers.pythagorean_witness_n5
+#print axioms ComplexPowers.even_to_odd_threshold_shift
+#print axioms ComplexPowers.odd_to_even_large_v_shift
+#print axioms ComplexPowers.schur_beta_strip_reduction
+#print axioms ComplexPowers.improved_upper_bound_strict
+#print axioms ComplexPowers.k2_peeling_identity
+#print axioms ComplexPowers.chu_vandermonde_k2
+#print axioms ComplexPowers.chu_vandermonde_k3
+#print axioms ComplexPowers.chu_vandermonde_k4
+#print axioms ComplexPowers.bernstein_k3_beta2_nonneg
+#print axioms ComplexPowers.bernstein_k3_beta2_coeff_identities
+#print axioms ComplexPowers.bernstein_homog_basis
+#print axioms ComplexPowers.bernstein_k3_beta2_identity
+#print axioms ComplexPowers.haynsworth_j4_m2
+#print axioms ComplexPowers.haynsworth_j5_m3

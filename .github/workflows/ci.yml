@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  python-verification:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python verification dependencies
+        run: python -m pip install --upgrade pip mpmath pytest
+      - name: Run zero-float exact rational verification
+        run: python verify/verify_zero_float.py
+      - name: Run 50-digit mpmath verification
+        run: python verify/hp_check.py
+      - name: Run exact TeX parity and style gate
+        run: python verify/check_tex_parity.py
+      - name: Run adversarial pytest suite
+        run: pytest -v -W error tests/test_suite.py
+
+  lean4-verification:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan and Lean 4.36.0
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build Lean 4 Init-only formalization with warningAsError
+        working-directory: lean
+        run: lake build
+      - name: Audit axioms and forbid sorry/admit/native_decide
+        working-directory: lean
+        run: |
+          lake env lean AuditAxioms.lean > audit_out.txt
+          cat audit_out.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          src = Path("ComplexPowers.lean").read_text(encoding="utf-8")
+          code = re.sub(r"/-.*?-/", "", src, flags=re.S)
+          code = re.sub(r"--[^\n]*", "", code)
+          for tok in ("sorry", "admit", "native_decide", "axiom "):
+              assert tok not in code, f"Forbidden token {tok!r} in ComplexPowers.lean"
+
+          out = Path("audit_out.txt").read_text(encoding="utf-8")
+          lines = [ln.strip() for ln in out.splitlines() if ln.strip().startswith("'ComplexPowers.")]
+          assert len(lines) == 17, f"Expected 17 audited theorems, got {len(lines)}"
+          allowed = {"propext", "Quot.sound"}
+          for ln in lines:
+              if "does not depend on any axioms" in ln:
+                  continue
+              m = re.search(r"depends on axioms:\s*\[([^\]]*)\]", ln)
+              assert m is not None, f"Unparseable axiom line: {ln}"
+              used = {x.strip() for x in m.group(1).split(",") if x.strip()}
+              assert used <= allowed, f"Disallowed axioms {used - allowed} in: {ln}"
+          print(f"LEAN_AXIOM_AUDIT_PASS ({len(lines)} theorems, axioms <= {sorted(allowed)})")
+          PY
